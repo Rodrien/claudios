@@ -13,7 +13,7 @@ BUILD_NUMBER ?=
 
 PLISTBUDDY  := /usr/libexec/PlistBuddy
 
-.PHONY: all build bundle sign run dist check-version clean
+.PHONY: all build bundle sign run dist demo check-version clean
 
 all: sign
 
@@ -63,3 +63,17 @@ dist: check-version sign
 
 clean:
 	rm -rf .build $(BUNDLE_DIR) $(DIST_DIR)
+
+# The README's animation, drawn from the app's sprites. Needs ffmpeg.
+# See assets/RECORDING.md.
+DEMO_DIR     := .build/demo
+DEMO_SOURCES := scripts/make-demo.swift $(addprefix Sources/Clawd/,SpriteFrames.swift ClawdHead.swift \
+                Hat.swift Headgear.swift Outfit.swift Preferences.swift)
+demo:
+	mkdir -p $(DEMO_DIR)
+	swiftc -O -parse-as-library -o $(DEMO_DIR)/make-demo $(DEMO_SOURCES)
+	$(DEMO_DIR)/make-demo . $(DEMO_DIR)/frames.bgra
+	ffmpeg -v error -y -f rawvideo -pixel_format bgra -video_size 1200x540 -framerate 20 -i $(DEMO_DIR)/frames.bgra \
+		-filter_complex "split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" \
+		assets/demo.gif
+	rm $(DEMO_DIR)/frames.bgra
