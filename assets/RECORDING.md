@@ -1,46 +1,36 @@
-# Recording `demo.gif`
+# Making `demo.gif`
 
-The README hero is `assets/demo.gif`. This file documents how to capture it.
+The README's animation is `assets/demo.gif`. It isn't a recording: [`scripts/make-demo.swift`](../scripts/make-demo.swift) draws it frame by frame from the app's own sprites, outfits and session colours. The Touch Bar isn't on the screen, so it can't be captured like a window, and a script gives the same GIF every time.
 
-## What to capture
+## Rebuild it
 
-A 15-20 second clip of the Touch Bar showing Clawd transitioning through all 8 states. The fastest way is to run the demo cycle:
-
-```bash
-CLAWD_DEMO_CYCLE=1 ./Clawd.app/Contents/MacOS/Clawd
-```
-
-That cycles `waking → idle → thinking → working → happy → error → notification → sleeping` every 2 seconds. A 16-second capture covers one full cycle.
-
-## How to record
-
-macOS QuickTime can record a screen region directly. The Touch Bar itself is not on the screen, so use the Touch Bar simulator (built into Xcode under Window → Touch Bar) or screen-record a Touch Bar mirror app like [Sidecar](https://support.apple.com/HT210380) or [Pock's preview window](https://github.com/pigigaldi/Pock).
-
-If you have full Xcode installed:
-
-1. Open Xcode → Window → Internal → Show Touch Bar (or use the Touch Bar simulator via Window menu)
-2. Run Clawd with `CLAWD_DEMO_CYCLE=1`
-3. QuickTime Player → File → New Screen Recording → "Record Selected Portion" → drag a tight rectangle around the simulator
-4. Record ~16 seconds
-5. Save as `.mov`
-
-If you don't have Xcode, photograph the Touch Bar directly with a phone (one of those rare situations where the analog approach is fine).
-
-## How to convert to GIF
-
-Cleanest pipeline uses `gifski` (best quality) or `ffmpeg` palette (more available):
+You need `ffmpeg` (`brew install ffmpeg`). Then, from the repo's root:
 
 ```bash
-# gifski (brew install gifski)
-gifski --fps 20 --width 1200 -o assets/demo.gif input.mov
-
-# OR ffmpeg with palette (brew install ffmpeg)
-ffmpeg -i input.mov -vf "fps=20,scale=1200:-1,palettegen" /tmp/palette.png
-ffmpeg -i input.mov -i /tmp/palette.png -filter_complex "fps=20,scale=1200:-1[x];[x][1:v]paletteuse" assets/demo.gif
+make demo
 ```
 
-Target file size: under 5MB so GitHub renders it inline without lazy-loading. If larger, drop FPS to 15 or scale width to 900.
+Run it again whenever sprites or hats change.
 
-## Replace the file
+## Change the story
 
-Drop the result at `assets/demo.gif`. The README already references it. Commit and push.
+Everything that happens is in the tables at the top of the script, in seconds:
+
+- `actors`: each Clawd, with his colour, when he's on stage, which sprite he shows when, and where he walks. `small: true` makes him a subagent.
+- `terminals`: the three windows, with their lines and status.
+- `captions`: the line at the bottom.
+- `tap`: when the finger lands, and on whom.
+
+To check one moment without rendering everything, ask for a still at that second (after `make demo` has built the tool):
+
+```bash
+.build/demo/make-demo . /tmp/still.png 11.5
+```
+
+Things to keep true to the app:
+
+- Give each Clawd the sprite the app shows for what his terminal says (see the tables under [What it does](../README.md#what-it-does)).
+- Two Clawds high-five with their centres 88 pixels apart, for 1.6 seconds.
+- Keep the last frame like the first, a lone sleeping Clawd, so the loop has no jump.
+
+Keep the GIF under 5 MB so GitHub shows it quickly.

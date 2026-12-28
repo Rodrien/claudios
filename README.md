@@ -2,7 +2,7 @@
 
 A small animated mascot that lives on your Touch Bar and reacts to Claude Code. No Touch Bar? It runs from the menu bar instead.
 
-![demo](assets/demo.gif)
+![Clawds on a Touch Bar reacting to three Claude Code sessions: one works, one starts three subagents that get smaller Clawds in its colour, and one asks for permission and gets tapped. Two Clawds then high-five, and everyone puts on a seasonal hat.](assets/demo.gif)
 
 Bring your old MacBook Pro's Touch Bar back to life. Clawd wakes when you start a session, thinks while Claude is reasoning, works while tools run, celebrates when they finish, and goes to sleep when the conversation ends.
 
@@ -13,6 +13,17 @@ A love letter to a piece of hardware Apple gave up on. If you have a 2016 to 202
 No notification spam, no window to manage. Just a small character above your keyboard, walking around, doing what you're doing, plus a tiny menu bar icon for the few times you need to tell it something.
 
 On a Mac without a Touch Bar, or if you'd rather keep yours for other apps (uncheck **Touch Bar** in Settings), Clawd runs **menu-bar-only**: the menu bar icon shows how many sessions are waiting on you, and its menu lists every live session so you can jump straight to one.
+
+### Highlights
+
+- **[One Clawd per session](#one-clawd-per-session)**, each in its own colour, with smaller ones for subagents.
+- **[Tap to jump](#tap-to-jump)** to the terminal a session is running in.
+- **[Desktop pet](#desktop-pet):** Clawds walking along or beside the Dock, on any Mac. Pick one up and throw it.
+- **[Seasonal Clawds](#seasonal-clawds):** outfits for five occasions a year, or a random mix all year round.
+- **[Playful Clawds](#playful-clawds):** idle Clawds high-five when they meet.
+- **[Settings window](#settings)** for where Clawd shows up, how he looks and his hooks.
+
+What changed in each version is on the [releases page](../../releases).
 
 ## Install
 
@@ -37,7 +48,7 @@ The download is a universal binary for Apple silicon and Intel Macs. Each releas
 Requires the macOS Command Line Tools (free, ~600MB): `xcode-select --install`. Then:
 
 ```bash
-git clone https://github.com/b-barri/clawd-touchbar.git
+git clone https://github.com/Rodrien/clawd-touchbar.git
 cd clawd-touchbar
 make
 open Clawd.app
@@ -50,10 +61,10 @@ open Clawd.app
 The [Build & Release](.github/workflows/release.yml) workflow runs the tests and builds the universal installer on every push and pull request. To publish one, push a version tag:
 
 ```bash
-git tag v0.2.0 && git push origin v0.2.0
+git tag v1.2.3 && git push origin v1.2.3
 ```
 
-That creates a GitHub Release with `Clawd.dmg`, `Clawd.zip` and checksums attached. A tag with a suffix, like `v0.2.0-beta.1`, is published as a pre-release. To build the same installers locally, run `make dist VERSION=0.2.0 ARCHS="arm64 x86_64"` (output goes to `dist/`).
+That creates a GitHub Release with `Clawd.dmg`, `Clawd.zip` and checksums attached. A tag with a suffix, like `v1.2.3-beta.1`, is published as a pre-release. To build the same installers locally, run `make dist VERSION=1.2.3 ARCHS="arm64 x86_64"` (output goes to `dist/`).
 
 ## Configure
 
@@ -204,6 +215,8 @@ Clawd can't read the Dock's exact width without Accessibility access, so Beside 
 
 Every Clawd dresses up for the season: on the Touch Bar, on the desktop pet, subagents too.
 
+![Every outfit on six Clawds in different poses and colours](assets/seasonal-clawds.png)
+
 | Outfit | When |
 |---|---|
 | Heart | Valentine's Day, February 10 to 14 |
@@ -232,7 +245,7 @@ Read these before installing. They're real and they will affect you.
 
 **Tested hardware.** One Touch Bar machine: a 13-inch M1 MacBook Pro (2020). Menu-bar-only mode was tested on that same machine by launching with `CLAWD_SIMULATE_NO_TOUCHBAR=1`, which makes Clawd behave as if there were no Touch Bar. The DFRFoundation private API has shipped on every Touch Bar Mac since 2016 and on every macOS since 10.12, so other Touch Bar MBPs should work, but they're untested. Open an issue if your machine breaks.
 
-**No tests on CommandLineTools-only installs.** XCTest only ships with full Xcode. The test suite (221 cases across hook parsing and duplicate filtering, state machine, the per-session registry, the menu bar summary, display-mode switching, onboarding snippets and hook installation, tap-to-jump session lookup, sprite frame decoding and caching, seasonal outfits, and the desktop pet's Dock geometry, walking and hit-testing) is gated on `canImport(XCTest)` and skips silently otherwise. Install Xcode, then `swift test`, to run them.
+**No tests on CommandLineTools-only installs.** XCTest only ships with full Xcode. The test suite (221 cases across hook parsing and duplicate filtering, state machine, the per-session registry, the menu bar summary, display-mode switching, the Settings window, onboarding snippets and hook installation, tap-to-jump session lookup, sprite frame decoding and caching, seasonal outfits, high-fives and throwing, and the desktop pet's Dock geometry, walking and hit-testing) is gated on `canImport(XCTest)` and skips silently otherwise. Install Xcode, then `swift test`, to run them.
 
 ## Why is this a thing
 
