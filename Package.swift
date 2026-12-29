@@ -4,9 +4,14 @@ import PackageDescription
 let package = Package(
     name: "Clawd",
     platforms: [.macOS(.v13)],
+    dependencies: [
+        // In-app updates. See docs/auto-updates.md.
+        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.8.0"),
+    ],
     targets: [
         .executableTarget(
             name: "Clawd",
+            dependencies: [.product(name: "Sparkle", package: "Sparkle")],
             path: "Sources/Clawd",
             swiftSettings: [
                 .unsafeFlags(["-F", "/System/Library/PrivateFrameworks"])
@@ -14,6 +19,8 @@ let package = Package(
             linkerSettings: [
                 .linkedFramework("DFRFoundation"),
                 .unsafeFlags(["-F", "/System/Library/PrivateFrameworks"]),
+                // Where `make bundle` puts Sparkle.framework.
+                .unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"]),
             ]
         ),
         .testTarget(

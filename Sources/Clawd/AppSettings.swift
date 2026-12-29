@@ -23,6 +23,8 @@ struct AppSettings {
     /// Clawds high-five when they meet.
     var playfulClawds: () -> Bool = { Preferences.playfulClawds }
     var setPlayfulClawds: (Bool) -> Void = { Preferences.playfulClawds = $0 }
+    /// Nil in builds from source, which don't update themselves.
+    var updates: UpdateControls? = nil
     var isDemoRunning: () -> Bool
     var setDemoRunning: (Bool) -> Void
     /// Opens the setup window with the hooks snippet.

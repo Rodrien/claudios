@@ -23,6 +23,22 @@ final class SettingsWindowTests: XCTestCase {
         var demo = false
         var login: LoginItem.State = .off
         var manualSetupShown = 0
+        var canUpdate = true
+        var checksForUpdates = true
+        var installsUpdates = false
+        var lastCheck: Date?
+        var updateChecks = 0
+
+        var updates: UpdateControls {
+            UpdateControls(
+                checksAutomatically: { self.checksForUpdates },
+                setChecksAutomatically: { self.checksForUpdates = $0 },
+                installsAutomatically: { self.installsUpdates },
+                setInstallsAutomatically: { self.installsUpdates = $0 },
+                lastCheck: { self.lastCheck },
+                checkNow: { self.updateChecks += 1; self.lastCheck = Date() }
+            )
+        }
 
         var settings: AppSettings {
             AppSettings(
@@ -41,6 +57,7 @@ final class SettingsWindowTests: XCTestCase {
                 setMixedOutfits: { self.mixed = $0 },
                 playfulClawds: { self.playful },
                 setPlayfulClawds: { self.playful = $0 },
+                updates: canUpdate ? updates : nil,
                 isDemoRunning: { self.demo },
                 setDemoRunning: { self.demo = $0 },
                 showManualSetup: { self.manualSetupShown += 1 },
@@ -136,6 +153,45 @@ final class SettingsWindowTests: XCTestCase {
         XCTAssertTrue(pane.loginCaption.isHidden)
         pane.loginCheckbox.performClick(nil)
         XCTAssertEqual(fake.login, .on)
+    }
+
+    func testGeneral_updates() {
+        let fake = Fake()
+        let pane = loaded(GeneralPane(settings: fake.settings))
+        XCTAssertEqual(pane.updateCheckbox.state, .on)
+        XCTAssertEqual(pane.autoInstallCheckbox.state, .off)
+        XCTAssertTrue(pane.updateCaption.stringValue.contains("Not checked"))
+
+        pane.checkNowButton.performClick(nil)
+        XCTAssertEqual(fake.updateChecks, 1)
+        XCTAssertTrue(pane.updateCaption.stringValue.contains("just now"))
+
+        pane.autoInstallCheckbox.performClick(nil)
+        XCTAssertTrue(fake.installsUpdates)
+
+        pane.updateCheckbox.performClick(nil)
+        XCTAssertFalse(fake.checksForUpdates)
+        XCTAssertFalse(pane.autoInstallCheckbox.isEnabled, "nothing to install without checks")
+        XCTAssertEqual(pane.autoInstallCheckbox.state, .off)
+        XCTAssertTrue(pane.updateCaption.stringValue.contains("Automatic updates are off"))
+        XCTAssertTrue(pane.checkNowButton.isEnabled, "checking by hand still works")
+    }
+
+    func testGeneral_noUpdatesInBuildsFromSource() {
+        let fake = Fake()
+        fake.canUpdate = false
+        let pane = loaded(GeneralPane(settings: fake.settings))
+        XCTAssertFalse(pane.updateCheckbox.isEnabled)
+        XCTAssertFalse(pane.autoInstallCheckbox.isEnabled)
+        XCTAssertFalse(pane.checkNowButton.isEnabled)
+        XCTAssertTrue(pane.updateCaption.stringValue.contains("built from source"))
+    }
+
+    func testGeneral_updateCaptionSaysWhenItLastChecked() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        XCTAssertEqual(
+            GeneralPane.updateCaption(version: "0.4.0", canUpdate: true, lastCheck: now.addingTimeInterval(-7200), now: now),
+            "Clawd 0.4.0. Last checked 2 hours ago.")
     }
 
     // MARK: - Desktop pet

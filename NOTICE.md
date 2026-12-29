@@ -29,6 +29,10 @@ For traceability, the original SVG sources (from which the upstream author gener
 
 Per AGPL-3.0 §5, this project's combined source is licensed under AGPL-3.0 (see [`LICENSE`](LICENSE)). The complete source — including these forked GIFs and SVGs — is publicly available at `github.com/b-barri/clawd-touchbar`.
 
+## Sparkle
+
+The app bundle includes [Sparkle](https://github.com/sparkle-project/Sparkle), the update framework, under the MIT license. Its full license text, with the licenses of the code it includes, ships in the app as `Contents/Resources/Sparkle-LICENSE.txt`.
+
 ## Clawd as a name and character
 
 "Clawd" is the unofficial mascot name for Claude Code, popularized by the Anthropic developer community. This project uses the character affectionately and is not affiliated with or endorsed by Anthropic.

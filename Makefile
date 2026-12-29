@@ -13,6 +13,11 @@ BUILD_NUMBER ?=
 
 PLISTBUDDY  := /usr/libexec/PlistBuddy
 
+# Sparkle (in-app updates), fetched by `swift build`. The XPC services are for
+# sandboxed apps only, and the headers for building, so neither ships.
+SPARKLE     := .build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework
+FRAMEWORKS  := $(BUNDLE_DIR)/Contents/Frameworks
+
 .PHONY: all build bundle sign run dist demo check-version clean
 
 all: sign
@@ -30,15 +35,27 @@ bundle: build
 		cp -R $(SPRITES_SRC) $(BUNDLE_DIR)/Contents/Resources/; \
 	fi
 	cp Resources/AppIcon.icns Resources/touchbar-icon.png $(BUNDLE_DIR)/Contents/Resources/
+	cp .build/artifacts/sparkle/Sparkle/LICENSE $(BUNDLE_DIR)/Contents/Resources/Sparkle-LICENSE.txt
+	mkdir -p $(FRAMEWORKS)
+	ditto $(SPARKLE) $(FRAMEWORKS)/Sparkle.framework
+	cd $(FRAMEWORKS)/Sparkle.framework && for d in XPCServices Headers PrivateHeaders Modules; do \
+		rm -rf $$d Versions/B/$$d; \
+	done
+	@# Without a VERSION this is a build from source: no feed, so no updates.
 	@if [ -n "$(VERSION)" ]; then \
 		$(PLISTBUDDY) -c "Set :CFBundleShortVersionString $(VERSION)" $(BUNDLE_DIR)/Contents/Info.plist; \
+	else \
+		$(PLISTBUDDY) -c "Delete :SUFeedURL" $(BUNDLE_DIR)/Contents/Info.plist; \
 	fi
 	@if [ -n "$(BUILD_NUMBER)" ]; then \
 		$(PLISTBUDDY) -c "Set :CFBundleVersion $(BUILD_NUMBER)" $(BUNDLE_DIR)/Contents/Info.plist; \
 	fi
 
 sign: bundle
-	codesign --sign - --force --deep $(BUNDLE_DIR)
+	codesign --sign - --force $(FRAMEWORKS)/Sparkle.framework/Versions/B/Autoupdate \
+		$(FRAMEWORKS)/Sparkle.framework/Versions/B/Updater.app
+	codesign --sign - --force $(FRAMEWORKS)/Sparkle.framework
+	codesign --sign - --force $(BUNDLE_DIR)
 	@echo "Built $(BUNDLE_DIR) — run: open $(BUNDLE_DIR)"
 
 run: sign

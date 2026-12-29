@@ -11,6 +11,9 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         var sessions: () -> [MascotRegistry.SessionSummary]
         var focus: (String) -> Void
         var showSettings: () -> Void
+        /// The version of an update waiting to be installed.
+        var waitingUpdate: () -> String? = { nil }
+        var showUpdate: () -> Void = {}
     }
 
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -34,22 +37,30 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     }
 
     /// Swap the icon, and show how many sessions are waiting, when sessions
-    /// start or stop asking for input.
+    /// start or stop asking for input. With none waiting, an arrow says
+    /// there's an update in the menu.
     func refresh(attentionCount: Int) {
         guard let button = statusItem.button else { return }
         let waiting = attentionCount > 0
+        let update = hooks.waitingUpdate()
+        let badge = Self.badge(attentionCount: attentionCount, updateWaiting: update != nil)
         if let icons {
             button.image = waiting ? icons.attention : icons.template
             button.imagePosition = .imageLeading
-            button.title = waiting ? "\(attentionCount)" : ""
+            button.title = badge
         } else {
-            button.title = waiting ? "Clawd \(attentionCount)" : "Clawd"
+            button.title = badge.isEmpty ? "Clawd" : "Clawd \(badge)"
         }
         button.toolTip = switch attentionCount {
-        case 0: "Clawd"
+        case 0: update.map { "Clawd: version \($0) is available" } ?? "Clawd"
         case 1: "Clawd: a session needs your input"
         default: "Clawd: \(attentionCount) sessions need your input"
         }
+    }
+
+    /// What's next to the icon.
+    static func badge(attentionCount: Int, updateWaiting: Bool) -> String {
+        attentionCount > 0 ? "\(attentionCount)" : updateWaiting ? "↑" : ""
     }
 
     // MARK: - NSMenuDelegate
@@ -70,6 +81,9 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         }
 
         menu.addItem(.separator())
+        if let version = hooks.waitingUpdate() {
+            menu.addItem(item("Update to Clawd \(version)…", action: #selector(showUpdate)))
+        }
         menu.addItem(item("Settings…", action: #selector(showSettings), key: ","))
         menu.addItem(.separator())
         menu.addItem(item("Quit Clawd", action: #selector(quit), key: "q"))
@@ -129,6 +143,10 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
     @objc private func showSettings() {
         hooks.showSettings()
+    }
+
+    @objc private func showUpdate() {
+        hooks.showUpdate()
     }
 
     @objc private func quit() {

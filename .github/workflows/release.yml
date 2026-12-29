@@ -2,7 +2,9 @@ name: Build & Release
 
 # Every push and PR: run the tests and build the universal installer (kept as
 # a workflow artifact). Pushing a tag like v0.2.0 also publishes a GitHub
-# Release with Clawd.dmg, Clawd.zip and SHA256SUMS.txt attached.
+# Release with Clawd.dmg, Clawd.zip and SHA256SUMS.txt attached, plus
+# appcast.xml, the signed feed installed Clawds update from. That needs the
+# SPARKLE_PRIVATE_KEY secret (docs/auto-updates.md).
 on:
   push:
     branches: [main]
@@ -49,6 +51,9 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "Building Clawd $version"
 
+      # Sparkle compares BUILD_NUMBER, not the version, to tell which build is
+      # newer, so it must never go down. Renaming this workflow file resets
+      # github.run_number: add an offset if you do.
       - name: Package universal installer
         run: >
           make dist
@@ -74,22 +79,41 @@ jobs:
     name: Publish GitHub Release
     if: startsWith(github.ref, 'refs/tags/v')
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: macos-15   # Sparkle's signing tools are Mac programs
+    timeout-minutes: 15
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+
       - uses: actions/download-artifact@v8
         with:
           pattern: Clawd-*
           path: dist
           merge-multiple: true
 
+      - name: Sign the update feed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          swift package resolve
+          # Since the last full release, not the last beta.
+          previous="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)"
+          gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
+            -f tag_name="$TAG" -f previous_tag_name="$previous" --jq .body > generated.md
+          scripts/release-notes.sh "${TAG#v}" < generated.md > changes.md
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases"
+          scripts/make-appcast.sh dist changes.md "$url/download/$TAG/" "$url/tag/$TAG"
+
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          cat > notes.md <<'EOF'
+          { echo "## What's new"; echo; cat changes.md; echo; } > notes.md
+          cat >> notes.md <<'EOF'
           ## Install
 
           1. Download **Clawd.dmg** below, open it, and drag **Clawd** into **Applications**.
@@ -100,11 +124,13 @@ jobs:
              ```
           3. Follow the setup window to add the Claude Code hooks.
 
+          Already have Clawd 0.4.0 or newer? It updates itself: **Settings › General › Check Now**.
+
           Universal binary for Apple silicon and Intel, macOS 13 or newer. Checksums are in `SHA256SUMS.txt`.
           EOF
           prerelease=()
           [[ "$TAG" == *-* ]] && prerelease=(--prerelease)
-          gh release create "$TAG" dist/Clawd.dmg dist/Clawd.zip dist/SHA256SUMS.txt \
+          gh release create "$TAG" dist/Clawd.dmg dist/Clawd.zip dist/SHA256SUMS.txt dist/appcast.xml \
             --repo "$GITHUB_REPOSITORY" \
             --title "Clawd ${TAG#v}" \
             --notes-file notes.md \
