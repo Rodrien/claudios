@@ -218,7 +218,13 @@ final class MascotTroupe {
     /// Walkable x ranges in `view`. Mascots are spread over them and stay in
     /// theirs; changing the lanes moves anyone left outside.
     var lanes: [ClosedRange<CGFloat>] {
-        didSet { if lanes != oldValue { relane(redistribute: lanes.count != oldValue.count) } }
+        didSet {
+            guard lanes != oldValue else { return }
+            // A lane somewhere else entirely (the other side of the Dock)
+            // counts as new, though there are as many as before.
+            let moved = zip(lanes, oldValue).contains { !$0.overlaps($1) }
+            relane(redistribute: lanes.count != oldValue.count || moved)
+        }
     }
 
     /// `outfit`, `spriteBundle`, `playful` and `clock` are for tests; the app
@@ -565,9 +571,9 @@ final class MascotTroupe {
     }
 
     /// After the lanes change, pull every mascot back inside its lane. When the
-    /// number of lanes changed, deal everyone out again so they spread over
-    /// all of them; otherwise (the Dock's ends moved a little) each keeps its
-    /// lane unless it's gone.
+    /// number of lanes changed, or one is in a new place, deal everyone out
+    /// again so they spread over all of them; otherwise (the Dock's ends moved
+    /// a little) each keeps its lane unless it's gone.
     private func relane(redistribute: Bool) {
         guard !lanes.isEmpty else { return }
         if redistribute {

@@ -153,38 +153,44 @@ struct PetLayout: Equatable {
     var lanes: [ClosedRange<CGFloat>]
 
     /// - Parameters:
+    ///   - side: which strip(s) beside the Dock to use. Where Clawds can't
+    ///     stand beside it, a single side means that half of the screen.
     ///   - height: window height; fits the tallest sprite.
     ///   - footprint: width of one mascot's walking box; narrower strips are dropped.
     ///   - edgeMargin: kept clear at the screen's left and right edges.
     ///   - dockGap: kept clear between the Dock's estimated ends and the strips.
-    static func compute(placement: DesktopPetPlacement, screen: CGRect, dock: DockGeometry,
+    static func compute(placement: DesktopPetPlacement, side: DesktopPetSide, screen: CGRect, dock: DockGeometry,
                         height: CGFloat, footprint: CGFloat,
                         edgeMargin: CGFloat = 8, dockGap: CGFloat = 16) -> PetLayout? {
         // A ClosedRange with its ends swapped traps, so build lanes only once they fit.
         func lane(_ from: CGFloat, _ to: CGFloat) -> ClosedRange<CGFloat>? {
             to - from >= footprint ? from...to : nil
         }
-        let fullWidth = [lane(edgeMargin, screen.width - edgeMargin)].compactMap { $0 }
         // Standing on top of a visible bottom Dock, else on the screen's bottom edge.
-        let along = PetLayout(
-            windowFrame: CGRect(x: screen.minX, y: screen.minY + (dock.isVisibleAtBottom ? dock.thickness : 0),
-                                width: screen.width, height: height),
-            lanes: fullWidth)
+        func along(from: CGFloat, to: CGFloat) -> PetLayout {
+            PetLayout(
+                windowFrame: CGRect(x: screen.minX, y: screen.minY + (dock.isVisibleAtBottom ? dock.thickness : 0),
+                                    width: screen.width, height: height),
+                lanes: [lane(from, to)].compactMap { $0 })
+        }
+        let start = edgeMargin, middle = screen.width / 2, end = screen.width - edgeMargin
 
         switch placement {
         case .off:
             return nil
         case .alongDock:
-            return along
+            return along(from: start, to: end)
         case .besideDock:
-            // Nothing to stand beside when the Dock hides or is on a side: walk the whole bottom edge.
-            guard dock.isVisibleAtBottom, let span = dock.span else { return along }
+            // Nothing to stand beside when the Dock hides or is on a side: walk the
+            // bottom edge, all of it or the chosen side's half.
+            let fallback = along(from: side == .right ? middle : start, to: side == .left ? middle : end)
+            guard dock.isVisibleAtBottom, let span = dock.span else { return fallback }
             let lanes = [
-                lane(edgeMargin, span.lowerBound - screen.minX - dockGap),
-                lane(span.upperBound - screen.minX + dockGap, screen.width - edgeMargin),
+                side == .right ? nil : lane(start, span.lowerBound - screen.minX - dockGap),
+                side == .left ? nil : lane(span.upperBound - screen.minX + dockGap, end),
             ].compactMap { $0 }
-            // A Dock too wide to leave room either side: stand on top of it instead.
-            guard !lanes.isEmpty else { return along }
+            // A Dock too wide to leave room there: stand on top of it instead.
+            guard !lanes.isEmpty else { return fallback }
             return PetLayout(
                 windowFrame: CGRect(x: screen.minX, y: screen.minY, width: screen.width, height: height),
                 lanes: lanes)

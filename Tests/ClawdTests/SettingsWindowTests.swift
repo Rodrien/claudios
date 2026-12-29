@@ -16,6 +16,7 @@ final class SettingsWindowTests: XCTestCase {
             .resolve(hasTouchBar: hasTouchBar, showOnTouchBar: touchBar, showInMenuBar: menuBar)
         }
         var pet: DesktopPetPlacement = .off
+        var side: DesktopPetSide = .both
         var size: DesktopPetSize = .medium
         var seasonal = true
         var mixed = false
@@ -33,6 +34,8 @@ final class SettingsWindowTests: XCTestCase {
                 setShowInMenuBar: { self.menuBar = $0 },
                 desktopPet: { self.pet },
                 setDesktopPet: { self.pet = $0 },
+                desktopPetSide: { self.side },
+                setDesktopPetSide: { self.side = $0 },
                 desktopPetSize: { self.size },
                 setDesktopPetSize: { self.size = $0 },
                 seasonalClawds: { self.seasonal },
@@ -149,11 +152,32 @@ final class SettingsWindowTests: XCTestCase {
         choose(2, in: pane.placementPopup)
         XCTAssertEqual(fake.pet, .besideDock)
         XCTAssertTrue(pane.sizePopup.isEnabled)
-        XCTAssertEqual(pane.placementCaption.stringValue, DesktopPetPane.describe(.besideDock))
+        XCTAssertEqual(pane.placementCaption.stringValue, DesktopPetPane.describe(.besideDock, side: .both))
 
         XCTAssertEqual(pane.sizePopup.titleOfSelectedItem, "Medium (~30 pt)")
         choose(0, in: pane.sizePopup)
         XCTAssertEqual(fake.size, .extraSmall)
+    }
+
+    func testDesktopPet_sideOnlyBesideTheDock() {
+        let fake = Fake()
+        fake.pet = .alongDock
+        let pane = loaded(DesktopPetPane(settings: fake.settings))
+        XCTAssertEqual(pane.sidePopup.itemTitles, ["Both Sides", "Left Side", "Right Side"])
+        XCTAssertFalse(pane.sidePopup.isEnabled, "Along the Dock has no sides")
+
+        choose(2, in: pane.placementPopup)
+        XCTAssertTrue(pane.sidePopup.isEnabled)
+        choose(1, in: pane.sidePopup)
+        XCTAssertEqual(fake.side, .left)
+        XCTAssertTrue(pane.placementCaption.stringValue.contains("left of the Dock"))
+        choose(2, in: pane.sidePopup)
+        XCTAssertEqual(fake.side, .right)
+        XCTAssertTrue(pane.placementCaption.stringValue.contains("right of the Dock"))
+
+        choose(0, in: pane.placementPopup)
+        XCTAssertFalse(pane.sidePopup.isEnabled)
+        XCTAssertEqual(pane.sidePopup.titleOfSelectedItem, "Right Side", "remembered for next time")
     }
 
     // MARK: - Appearance

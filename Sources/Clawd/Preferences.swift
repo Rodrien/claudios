@@ -37,8 +37,15 @@ enum DesktopPetPlacement: String, CaseIterable {
     /// Along the bottom of the screen, standing on top of a visible bottom
     /// Dock, or on the screen edge when the Dock hides or sits on a side.
     case alongDock
-    /// In the empty strips left and right of a bottom Dock, never over it.
+    /// In the empty strips left and right of a bottom Dock, or just one of
+    /// them (`DesktopPetSide`), never over it.
     case besideDock
+}
+
+/// Which side of the Dock Clawds keep to when they walk beside it. Only
+/// counts with `DesktopPetPlacement.besideDock`.
+enum DesktopPetSide: String, CaseIterable {
+    case both, left, right
 }
 
 /// How big desktop-pet Clawds are drawn, in points per sprite pixel. Clawd
@@ -73,7 +80,13 @@ enum DesktopPetSize: String, CaseIterable {
 
 extension Preferences {
     private static let desktopPetKey = "desktopPet"
+    private static let desktopPetSideKey = "desktopPetSide"
     private static let desktopPetSizeKey = "desktopPetSize"
+
+    static var desktopPetSide: DesktopPetSide {
+        get { UserDefaults.standard.string(forKey: desktopPetSideKey).flatMap(DesktopPetSide.init) ?? .both }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: desktopPetSideKey) }
+    }
 
     static var desktopPetSize: DesktopPetSize {
         get { UserDefaults.standard.string(forKey: desktopPetSizeKey).flatMap(DesktopPetSize.init) ?? .medium }
