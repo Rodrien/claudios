@@ -66,6 +66,7 @@ final class DesktopPetController: MascotStage {
     var onTap: ((String?) -> Void)?
 
     private(set) var placement: DesktopPetPlacement = .off
+    private(set) var side: DesktopPetSide = .both
     private var panel: PetPanel?
     private var troupe: MascotTroupe?
     private var layout: PetLayout?
@@ -92,12 +93,12 @@ final class DesktopPetController: MascotStage {
 
     var isInstalled: Bool { panel != nil }
 
-    /// Shows the window with `placement`, or moves Clawds to it if already
-    /// showing. `.off` uninstalls.
+    /// Shows the window with `placement` (and `side`, for Beside the Dock), or
+    /// moves Clawds to it if already showing. `.off` uninstalls.
     /// A new `size` rebuilds the window, which removes every mascot; the
     /// caller re-adds them (`MascotRegistry.syncStage`) when `install` returns true.
     @discardableResult
-    func install(placement: DesktopPetPlacement, size: DesktopPetSize) -> Bool {
+    func install(placement: DesktopPetPlacement, side: DesktopPetSide, size: DesktopPetSize) -> Bool {
         guard placement != .off else { uninstall(); return false }
         var rebuilt = false
         if panel != nil, size != self.size {
@@ -106,6 +107,7 @@ final class DesktopPetController: MascotStage {
         }
         self.size = size
         self.placement = placement
+        self.side = side
         if panel == nil {
             buildWindow()
             rebuilt = true
@@ -213,7 +215,7 @@ final class DesktopPetController: MascotStage {
         guard let index = PetLayout.dockScreenIndex(frames: screens.map { ($0.frame, $0.visibleFrame) }) else { return }
         let screen = screens[index]
         let dock = DockGeometry.detect(frame: screen.frame, visibleFrame: screen.visibleFrame, prefs: DockPrefs.read())
-        guard let next = PetLayout.compute(placement: placement, screen: screen.frame, dock: dock,
+        guard let next = PetLayout.compute(placement: placement, side: side, screen: screen.frame, dock: dock,
                                            height: windowHeight, footprint: metrics.footprint.width)
         else { return }
         tallHeight = max(next.windowFrame.height, screen.visibleFrame.maxY - next.windowFrame.minY)
@@ -221,7 +223,8 @@ final class DesktopPetController: MascotStage {
         layout = next
         panel.setFrame(windowFrame(for: next), display: false)
         troupe.lanes = next.lanes
-        log("desktop pet: \(placement.rawValue) on screen \(index), dock \(dock.edge) "
+        log("desktop pet: \(placement.rawValue)\(placement == .besideDock ? " (\(side.rawValue))" : "") "
+            + "on screen \(index), dock \(dock.edge) "
             + "thickness \(Int(dock.thickness))\(dock.autohide ? " autohide" : "")"
             + (dock.span.map { " span \(Int($0.lowerBound))-\(Int($0.upperBound))" } ?? "")
             + ", lanes \(next.lanes.map { "\(Int($0.lowerBound))-\(Int($0.upperBound))" })")

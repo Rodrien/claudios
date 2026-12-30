@@ -21,6 +21,18 @@ Open the Clawd menu in the menu bar, choose **Settings…**, and go to the **Des
 
 The choice takes effect immediately and is saved in Clawd's preferences (`defaults read dev.bhavya.clawd-touchbar desktopPet`: `off`, `alongDock` or `besideDock`). It is separate from the **Touch Bar** and **Menu bar** checkboxes in **Settings › General**, so a Touch Bar Mac can show Clawds in both places.
 
+### Side
+
+With Beside the Dock, **Side** picks which strip Clawds may use. It's disabled for the other placements.
+
+| Side | What you get |
+|---|---|
+| **Both Sides** (default) | Clawds spread over both strips and hop between them, as described above. |
+| **Left Side** | Everyone stays left of the Dock. |
+| **Right Side** | Everyone stays right of the Dock. |
+
+Switching sides moves every Clawd over straight away. When there is no strip to stand in (the Dock autohides, sits on a side, or is too wide), a single side means that half of the screen: Clawds walk from the screen's edge to its middle, on the bottom edge or on top of a wide Dock. You can still throw a Clawd to the other side; he walks back. It's saved as `desktopPetSide` (`both`, `left` or `right`).
+
 ### Size
 
 The same tab has a **Size** menu (disabled while the placement is Off):
@@ -106,7 +118,7 @@ While Clawds walk, their positions update about 30 times a second, and each Claw
 To see what Clawd decided, run it from Terminal (`/Applications/Clawd.app/Contents/MacOS/Clawd`) and look for lines like:
 
 ```
-clawd-touchbar: desktop pet: besideDock on screen 0, dock bottom thickness 64 span 131-1308, lanes ["8-115", "1324-1432"]
+clawd-touchbar: desktop pet: besideDock (both) on screen 0, dock bottom thickness 64 span 131-1308, lanes ["8-115", "1324-1432"]
 ```
 
 `span` is the estimated Dock extent in screen points and `lanes` are the strips Clawds walk in.

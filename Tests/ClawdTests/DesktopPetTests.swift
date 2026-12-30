@@ -156,8 +156,9 @@ final class PetLayoutTests: XCTestCase {
     private func bottomDock(thickness: CGFloat = 64, span: ClosedRange<CGFloat>? = 420...1020) -> DockGeometry {
         DockGeometry(edge: .bottom, thickness: thickness, autohide: false, span: span)
     }
-    private func layout(_ placement: DesktopPetPlacement, _ dock: DockGeometry, screen: CGRect? = nil) -> PetLayout? {
-        PetLayout.compute(placement: placement, screen: screen ?? self.screen, dock: dock,
+    private func layout(_ placement: DesktopPetPlacement, _ dock: DockGeometry, side: DesktopPetSide = .both,
+                        screen: CGRect? = nil) -> PetLayout? {
+        PetLayout.compute(placement: placement, side: side, screen: screen ?? self.screen, dock: dock,
                           height: height, footprint: footprint, edgeMargin: 8, dockGap: 16)
     }
 
@@ -213,6 +214,29 @@ final class PetLayoutTests: XCTestCase {
         XCTAssertEqual(layout(.besideDock, hidden)?.lanes, [8...1432])
         let right = DockGeometry(edge: .right, thickness: 70, autohide: false, span: nil)
         XCTAssertEqual(layout(.besideDock, right)?.windowFrame.minY, 0)
+    }
+
+    func testBeside_oneSideUsesOnlyThatStrip() {
+        XCTAssertEqual(layout(.besideDock, bottomDock(), side: .left)?.lanes, [8...404])
+        XCTAssertEqual(layout(.besideDock, bottomDock(), side: .right)?.lanes, [1036...1432])
+        XCTAssertEqual(layout(.besideDock, bottomDock(), side: .right)?.windowFrame.minY, 0)
+    }
+
+    func testBeside_oneSideWithNowhereBesideTheDock_keepsToThatHalf() {
+        let hidden = DockGeometry(edge: .bottom, thickness: 0, autohide: true, span: nil)
+        XCTAssertEqual(layout(.besideDock, hidden, side: .left)?.lanes, [8...720])
+        XCTAssertEqual(layout(.besideDock, hidden, side: .right)?.lanes, [720...1432])
+
+        // Too wide a Dock: on top of it, still on the chosen side.
+        let wide = bottomDock(span: 60...1380)
+        XCTAssertEqual(layout(.besideDock, wide, side: .left)?.lanes, [8...720])
+        XCTAssertEqual(layout(.besideDock, wide, side: .right)?.windowFrame.minY, 64)
+    }
+
+    func testAlong_ignoresTheSide() {
+        for side in DesktopPetSide.allCases {
+            XCTAssertEqual(layout(.alongDock, bottomDock(), side: side)?.lanes, [8...1432])
+        }
     }
 
     func testTinyScreen_hasNoLanesButDoesNotCrash() {
@@ -370,6 +394,17 @@ final class MascotTroupeTests: XCTestCase {
         }
     }
 
+    func testSwitchingSides_movesEveryoneAcrossWithoutPilingUp() {
+        let t = troupe(lanes: [8...404])
+        for i in 0..<8 { t.add(id: "\(i)", colorSlot: 0, isSubagent: false) }
+        t.lanes = [1036...1432]
+        XCTAssertGreaterThan(Set(t.mascots.values.map(\.x)).count, 1, "spread out, not stacked at the near end")
+        for m in t.mascots.values {
+            XCTAssertEqual(m.lane, 0)
+            XCTAssertTrue(m.x >= 1036 && m.x + m.size.width <= 1432)
+        }
+    }
+
     func testHitBoxes_followTheMascots() {
         let t = troupe(lanes: [8...1432])
         t.add(id: "a", colorSlot: 0, isSubagent: false)
@@ -463,6 +498,19 @@ final class LaneSpreadTests: XCTestCase {
 }
 
 final class DesktopPetPreferenceTests: XCTestCase {
+
+    func testSide_defaultsToBoth_andRoundTrips() {
+        let key = "desktopPetSide"
+        let saved = UserDefaults.standard.object(forKey: key)
+        defer { UserDefaults.standard.set(saved, forKey: key) }
+
+        UserDefaults.standard.removeObject(forKey: key)
+        XCTAssertEqual(Preferences.desktopPetSide, .both)
+        Preferences.desktopPetSide = .left
+        XCTAssertEqual(Preferences.desktopPetSide, .left)
+        UserDefaults.standard.set("nonsense", forKey: key)
+        XCTAssertEqual(Preferences.desktopPetSide, .both)
+    }
 
     func testSize_defaultsToMedium_andRoundTrips() {
         let key = "desktopPetSize"

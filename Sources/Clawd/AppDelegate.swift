@@ -145,6 +145,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         applyDesktopPet()
     }
 
+    private func setDesktopPetSide(_ side: DesktopPetSide) {
+        guard side != Preferences.desktopPetSide else { return }
+        Preferences.desktopPetSide = side
+        applyDesktopPet()
+    }
+
     private func setDesktopPetSize(_ size: DesktopPetSize) {
         guard size != Preferences.desktopPetSize else { return }
         Preferences.desktopPetSize = size
@@ -162,7 +168,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if !touchBarOn { stopDemoCycle() }
             return
         }
-        if pet.install(placement: placement, size: Preferences.desktopPetSize) {
+        if pet.install(placement: placement, side: Preferences.desktopPetSide, size: Preferences.desktopPetSize) {
             registry.syncStage()
         }
     }
@@ -196,6 +202,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             setShowInMenuBar: { [weak self] on in self?.setShowInMenuBar(on) },
             desktopPet: { Preferences.desktopPetPlacement },
             setDesktopPet: { [weak self] placement in self?.setDesktopPet(placement) },
+            desktopPetSide: { Preferences.desktopPetSide },
+            setDesktopPetSide: { [weak self] side in self?.setDesktopPetSide(side) },
             desktopPetSize: { Preferences.desktopPetSize },
             setDesktopPetSize: { [weak self] size in self?.setDesktopPetSize(size) },
             isDemoRunning: { [weak self] in self?.demoTimer != nil },
