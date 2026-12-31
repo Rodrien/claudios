@@ -31,7 +31,7 @@
 	<key>SUFeedURL</key>
 	<string>https://github.com/Rodrien/claudios/releases/latest/download/appcast.xml</string>
 	<key>SUPublicEDKey</key>
-	<string></string>
+	<string>yRQ5sak7TtkUzPpyZsMX3sRoGvpZzv6AN6xMSFskOEA=</string>
 	<key>SUVerifyUpdateBeforeExtraction</key>
 	<true/>
 </dict>
