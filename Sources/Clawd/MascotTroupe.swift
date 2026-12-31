@@ -84,6 +84,65 @@ enum MascotWalk {
         return target
     }
 
+    /// One Clawd on a lane, as far as personal space goes.
+    struct Body {
+        /// The walking box's left edge.
+        var x: CGFloat
+        var width: CGFloat
+        var direction: CGFloat
+        /// Points from the centre to the fingertips (`MascotPlay.Walker.reach`).
+        var reach: CGFloat
+        /// Strolling: turns back rather than walk into a neighbour.
+        var walks: Bool
+        /// Standing still (asleep): steps aside from a neighbour on top of it.
+        var standsStill: Bool
+        /// Where its box may stand (`bounds(width:lane:)`).
+        var bounds: ClosedRange<CGFloat>
+
+        var centerX: CGFloat { x + width / 2 }
+    }
+
+    /// Personal space on one lane. Two neighbours closer than arm's length
+    /// (centre to centre, the distance at which they'd high-five) don't walk
+    /// through each other: a walker heading into its neighbour turns back, and
+    /// one standing still steps `push` points away, staying in its bounds.
+    /// Returns the indices that stepped aside, which are still sorting
+    /// themselves out. A lane too full for everyone keeps them squeezed in.
+    @discardableResult
+    static func keepApart(_ bodies: inout [Body], push: CGFloat) -> Set<Int> {
+        let order = bodies.indices.sorted { bodies[$0].centerX < bodies[$1].centerX }
+        var stepped = Set<Int>()
+        for (l, r) in zip(order, order.dropFirst()) {
+            guard bodies[r].centerX - bodies[l].centerX < bodies[l].reach + bodies[r].reach else { continue }
+            if bodies[l].walks, bodies[l].direction > 0 { bodies[l].direction = -1 }
+            if bodies[r].walks, bodies[r].direction < 0 { bodies[r].direction = 1 }
+            if bodies[l].standsStill {
+                let x = max(bodies[l].bounds.lowerBound, bodies[l].x - push)
+                if x != bodies[l].x { bodies[l].x = x; stepped.insert(l) }
+            }
+            if bodies[r].standsStill {
+                let x = min(bodies[r].bounds.upperBound, bodies[r].x + push)
+                if x != bodies[r].x { bodies[r].x = x; stepped.insert(r) }
+            }
+        }
+        return stepped
+    }
+
+    /// Where a newcomer stands in `range` (its box's bounds), given where
+    /// everyone already in the lane stands (`others`, as box left edges for a
+    /// box the newcomer's size): at the end or in the middle of the widest
+    /// gap, as far as possible from everyone. nil for an empty lane.
+    static func roomiestSpot(in range: ClosedRange<CGFloat>, others: [CGFloat]) -> CGFloat? {
+        let xs = others.map { min(max($0, range.lowerBound), range.upperBound) }.sorted()
+        guard let first = xs.first, let last = xs.last else { return nil }
+        var best = (x: range.lowerBound, room: first - range.lowerBound)
+        if range.upperBound - last > best.room { best = (range.upperBound, range.upperBound - last) }
+        for (a, b) in zip(xs, xs.dropFirst()) where (b - a) / 2 > best.room {
+            best = ((a + b) / 2, (b - a) / 2)
+        }
+        return best.x
+    }
+
     /// Lane for a newcomer: the one with the most room per mascot.
     static func pickLane(lanes: [ClosedRange<CGFloat>], counts: [Int]) -> Int? {
         lanes.indices.max { a, b in
@@ -123,10 +182,6 @@ final class MascotTroupe {
         var crisp = false
     }
 
-    /// CIHueAdjust angles (radians) per colour slot. Slot 0 keeps Clawd's own
-    /// orange; the rest are spread so neighbouring slots read as distinct.
-    static let hueAngles: [CGFloat] = [0, 2.4, -2.0, 1.2, -0.9, 3.1, 0.6, -1.4]
-
     /// Shows an outfit over the sprite. Its layer's contents belong to
     /// SpriteAnimator, so AppKit is told it draws nothing; clicks go to the
     /// stage, as they do for the sprite.
@@ -159,6 +214,17 @@ final class MascotTroupe {
         var nextPlay: TimeInterval = 0
         /// The compaction squeeze is running.
         var compacting = false
+        /// Standing still but stepping away from a neighbour on top of it.
+        var crowded = false
+        /// No trick before this time (`MascotTroupe.clock`).
+        var nextTrick: TimeInterval = 0
+        /// No kicking the ball again before this time.
+        var nextKick: TimeInterval = 0
+        /// Zoomies until this time; 0 when not running.
+        var boostUntil: TimeInterval = 0
+        /// Steps per second of the bounce on its layer now, at pace 1; nil
+        /// when it isn't bouncing.
+        var gaitPace: CGFloat?
 
         enum Activity: Equatable {
             case none
@@ -168,12 +234,18 @@ final class MascotTroupe {
             case held
             /// Thrown, with this velocity in points per second.
             case flying(vx: CGFloat, vy: CGFloat)
+            /// On a skateboard until this time, rolling along fast.
+            case riding(until: TimeInterval)
+            /// Stopped for a dance until this time.
+            case dancing(until: TimeInterval)
+            /// Stopped, celebrating a goal, until this time.
+            case celebrating(until: TimeInterval)
         }
 
         var isAirborne: Bool {
             switch activity {
             case .held, .flying: return true
-            case .none, .highFive: return false
+            case .none, .highFive, .riding, .dancing, .celebrating: return false
             }
         }
 
@@ -210,8 +282,10 @@ final class MascotTroupe {
     private let outfit: (String) -> Outfit?
     /// Where the sprites come from (tests point it at the repo).
     private let spriteBundle: Bundle
-    /// Whether Clawds high-five when they meet; asked every tick.
+    /// Whether Clawds high-five when they meet, and do tricks; asked every tick.
     private let playful: () -> Bool
+    /// Which trick a Clawd does next (tests pick their own).
+    private let pickTrick: () -> MascotPlay.Trick
     /// Seconds, for high-five timing (tests drive their own).
     private let clock: () -> TimeInterval
 
@@ -232,8 +306,10 @@ final class MascotTroupe {
     init(view: NSView, metrics: Metrics, lanes: [ClosedRange<CGFloat>],
          outfit: @escaping (String) -> Outfit? = { Outfit.current(for: $0) }, spriteBundle: Bundle = .main,
          playful: @escaping () -> Bool = { Preferences.playfulClawds },
-         clock: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }) {
+         clock: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
+         pickTrick: @escaping () -> MascotPlay.Trick = { MascotPlay.Trick.allCases.randomElement() ?? .spin }) {
         self.view = view
+        self.pickTrick = pickTrick
         self.outfit = outfit
         self.spriteBundle = spriteBundle
         self.playful = playful
@@ -259,23 +335,26 @@ final class MascotTroupe {
         let size = NSSize(width: metrics.footprint.width * scale, height: metrics.footprint.height * scale)
         let lane = MascotWalk.pickLane(lanes: lanes, counts: laneCounts()) ?? 0
         let range = MascotWalk.bounds(width: size.width, lane: lanes[lane])
+        let neighbours = mascots.values.filter { $0.lane == lane && !$0.isAirborne }
+            .map { $0.x + $0.size.width / 2 - size.width / 2 }
         let mascot = Mascot(
             size: size,
-            x: CGFloat.random(in: range),
+            x: MascotWalk.roomiestSpot(in: range, others: neighbours) ?? CGFloat.random(in: range),
             direction: Bool.random() ? 1 : -1,
             speed: CGFloat.random(in: metrics.speeds),
             lane: lane,
             outfit: { [outfit] in outfit(id) },
             spriteBundle: spriteBundle
         )
-        let angle = Self.hueAngles[colorSlot % Self.hueAngles.count]
-        if angle != 0, let filter = CIFilter(name: "CIHueAdjust") {
-            filter.setValue(angle, forKey: kCIInputAngleKey)
+        let color = ClawdColor.forSlot(colorSlot)
+        if !color.isOriginal {
             mascot.imageView.layerUsesCoreImageFilters = true
-            mascot.imageView.contentFilters = [filter]
+            mascot.imageView.contentFilters = color.filters()
         }
+        mascot.nextTrick = clock() + TimeInterval.random(in: 8...25)
         mascot.animator.set(state: .idle, animated: false)
         layout(mascot)
+        updateGait(mascot)
         mascot.view.alphaValue = 0
         view.addSubview(mascot.view)
         NSAnimationContext.runAnimationGroup { ctx in
@@ -305,6 +384,8 @@ final class MascotTroupe {
     func removeAll() {
         for mascot in mascots.values { mascot.view.removeFromSuperview() }
         mascots.removeAll()
+        game?.view.removeFromSuperview()
+        game = nil
         updateTimer()
     }
 
@@ -317,7 +398,7 @@ final class MascotTroupe {
         guard let mascot = mascots[id] else { return }
         mascot.state = state
         mascot.tool = tool
-        if case .highFive = mascot.activity { mascot.activity = .none }
+        endPlay(mascot)
         if !mascot.isAirborne { showSprite(mascot) }
         updateTimer()
     }
@@ -326,10 +407,27 @@ final class MascotTroupe {
         for mascot in mascots.values {
             mascot.state = state
             mascot.tool = nil
-            if case .highFive = mascot.activity { mascot.activity = .none }
+            endPlay(mascot)
             if !mascot.isAirborne { showSprite(mascot) }
         }
         updateTimer()
+    }
+
+    /// A new state ends whatever game the Clawd was playing (the session
+    /// needs showing); being in the air carries on.
+    private func endPlay(_ mascot: Mascot) {
+        switch mascot.activity {
+        case .highFive, .riding, .dancing, .celebrating: mascot.activity = .none
+        case .none, .held, .flying: break
+        }
+    }
+
+    /// Walking along: free, or on a skateboard.
+    private func strolls(_ mascot: Mascot) -> Bool {
+        switch mascot.activity {
+        case .none, .riding: return !standsStill(mascot)
+        case .highFive, .dancing, .celebrating, .held, .flying: return false
+        }
     }
 
     /// Shows every mascot's sprite again, in whatever Clawd wears now.
@@ -344,11 +442,60 @@ final class MascotTroupe {
     private func showSprite(_ mascot: Mascot) {
         switch mascot.activity {
         case .held, .flying: mascot.animator.set(state: .waking, tool: nil)
-        case .highFive: mascot.animator.set(state: .happy, tool: nil)
-        case .none: mascot.animator.set(state: mascot.state, tool: mascot.tool)
+        case .highFive: mascot.animator.set(state: .happy, tool: nil, inUse: spritesInUse(besides: mascot))
+        case .riding: mascot.animator.set(sprite: MascotPlay.skateSprite)
+        case .dancing: mascot.animator.set(sprite: MascotPlay.danceSprite)
+        case .celebrating: mascot.animator.set(sprite: MascotPlay.celebrationSprite)
+        case .none:
+            mascot.animator.set(state: mascot.state, tool: mascot.tool, walking: walksOnFeet(mascot),
+                                inUse: spritesInUse(besides: mascot))
         }
         layout(mascot)
         updateSqueeze(mascot)
+        updateGait(mascot)
+    }
+
+    /// How many other Clawds show each sprite now, so a Clawd changing
+    /// sprite picks one nobody else is showing (`SpriteAnimator.set`).
+    private func spritesInUse(besides mascot: Mascot) -> [String: Int] {
+        var counts: [String: Int] = [:]
+        for other in mascots.values where other !== mascot {
+            if let path = other.animator.currentSpritePath { counts[path, default: 0] += 1 }
+        }
+        return counts
+    }
+
+    /// Strolling on his own two (four) feet: free, not standing still, and
+    /// not in a sprite that already walks (the sleepwalker).
+    private func walksOnFeet(_ mascot: Mascot) -> Bool {
+        mascot.activity == .none && !standsStill(mascot) && !MascotPlay.ownGaitStates.contains(mascot.state)
+    }
+
+    /// Points per tick for a walking mascot: its own speed, at its state's
+    /// pace, faster during zoomies.
+    private func walkingSpeed(_ mascot: Mascot, now: TimeInterval) -> CGFloat {
+        var boost: CGFloat = now < mascot.boostUntil ? MascotPlay.zoomiesBoost : 1
+        if case .riding = mascot.activity { boost = MascotPlay.skateBoost }
+        return mascot.speed * MascotPlay.pace(for: mascot.state) * boost
+    }
+
+    /// The step bounce (`MascotPlay.gait`) while a Clawd walks, in time with
+    /// how fast he goes; none while he stands still, plays, is in the air, or
+    /// in a sprite that walks on its own.
+    private func updateGait(_ mascot: Mascot) {
+        guard let layer = mascot.view.layer else { return }
+        // Feet that step are the gait; the bounce is for sprites whose feet
+        // don't show, so they still look like they're walking.
+        let bounces = walksOnFeet(mascot) && !mascot.animator.currentLegsWalk
+        let middle = (metrics.speeds.lowerBound + metrics.speeds.upperBound) / 2
+        let pace: CGFloat? = bounces ? walkingSpeed(mascot, now: clock()) / max(middle, 0.001) : nil
+        guard pace != mascot.gaitPace else { return }
+        mascot.gaitPace = pace
+        layer.removeAnimation(forKey: MascotPlay.gaitKey)
+        guard let pace else { return }
+        let scale = mascot.size.height / metrics.footprint.height
+        layer.add(MascotPlay.gait(lift: MascotPlay.stepLiftPixels * metrics.pointsPerSpritePixel * scale, pace: pace),
+                  forKey: MascotPlay.gaitKey)
     }
 
     /// Compaction (PreCompact) squeezes Clawd like an accordion until it's
@@ -383,9 +530,15 @@ final class MascotTroupe {
         updateTimer()
     }
 
-    /// Standing still in its lane: nothing to move it until the state changes.
+    /// In a state that doesn't walk (asleep, on the desktop).
+    private func standsStill(_ mascot: Mascot) -> Bool {
+        mascot.activity == .none && metrics.restingStates.contains(mascot.state)
+    }
+
+    /// Standing still in its lane, with room around it: nothing to move it
+    /// until the state changes.
     private func isResting(_ mascot: Mascot) -> Bool {
-        mascot.activity == .none && metrics.restingStates.contains(mascot.state) && isHome(mascot)
+        standsStill(mascot) && isHome(mascot) && !mascot.crowded
     }
 
     /// Inside its lane (a thrown Clawd may land outside and walk back).
@@ -426,21 +579,31 @@ final class MascotTroupe {
             case .flying(let vx, let vy):
                 fly(mascot, vx: vx, vy: vy)
                 continue
-            case .highFive(let until):
+            case .highFive(let until), .dancing(let until), .celebrating(let until):
                 guard now >= until else { continue }
                 mascot.activity = .none
                 showSprite(mascot)
+            case .riding(let until):
+                if now >= until {
+                    mascot.activity = .none
+                    showSprite(mascot)
+                }
             case .none:
                 break
             }
-            guard lanes.indices.contains(mascot.lane), !isResting(mascot) else { continue }
+            guard lanes.indices.contains(mascot.lane) else { continue }
             if !isHome(mascot) {
                 walkHome(mascot)
                 continue
             }
+            if standsStill(mascot) { continue }
+            if mascot.boostUntil > 0, now >= mascot.boostUntil {
+                mascot.boostUntil = 0
+                updateGait(mascot)
+            }
             let heading = mascot.direction
             (mascot.x, mascot.direction) = MascotWalk.step(
-                x: mascot.x, direction: heading, speed: mascot.speed,
+                x: mascot.x, direction: heading, speed: walkingSpeed(mascot, now: now),
                 width: mascot.size.width, lane: lanes[mascot.lane])
             // Turned at a lane end next to another lane: maybe carry on there.
             if lanes.count > 1, mascot.direction != heading,
@@ -454,8 +617,46 @@ final class MascotTroupe {
             }
             layout(mascot)
         }
-        if playful() { startHighFives(now: now) }
+        if playful() {
+            startHighFives(now: now)
+            startTricks(now: now)
+            playFootball(now: now)
+        } else if game != nil {
+            endGame()
+        }
+        keepApart()
         onTick?()
+    }
+
+    // MARK: - Personal space
+
+    /// Clawds sharing a lane keep out of each other's way (see
+    /// `MascotWalk.keepApart`). Runs after high-fives, so two Clawds free to
+    /// play still meet; everyone else turns back or steps aside.
+    private func keepApart() {
+        var anyCrowdingChanged = false
+        for (lane, group) in Dictionary(grouping: mascots.values, by: \.lane) where lanes.indices.contains(lane) {
+            let present = group.filter { !$0.isAirborne && isHome($0) }
+            var bodies = present.map { mascot in
+                MascotWalk.Body(
+                    x: mascot.x, width: mascot.size.width, direction: mascot.direction,
+                    reach: walker(mascot).reach,
+                    walks: strolls(mascot),
+                    standsStill: standsStill(mascot),
+                    bounds: MascotWalk.bounds(width: mascot.size.width, lane: lanes[lane]))
+            }
+            let stepped = MascotWalk.keepApart(&bodies, push: metrics.speeds.lowerBound)
+            for (i, mascot) in present.enumerated() {
+                mascot.direction = bodies[i].direction
+                let crowded = stepped.contains(i)
+                if crowded != mascot.crowded { mascot.crowded = crowded; anyCrowdingChanged = true }
+                if bodies[i].x != mascot.x {
+                    mascot.x = bodies[i].x
+                    layout(mascot)
+                }
+            }
+        }
+        if anyCrowdingChanged { updateTimer() }
     }
 
     /// Back to its lane, a little faster than strolling, after landing
@@ -496,6 +697,174 @@ final class MascotTroupe {
                 }
             }
         }
+    }
+
+    // MARK: - Tricks
+
+    /// Free Clawds whose turn has come show off (see `MascotPlay.Trick`).
+    private func startTricks(now: TimeInterval) {
+        for mascot in mascots.values
+        where mascot.activity == .none && MascotPlay.trickStates.contains(mascot.state)
+            && isHome(mascot) && now >= mascot.nextTrick {
+            mascot.nextTrick = now + TimeInterval.random(in: MascotPlay.trickInterval)
+            perform(pickTrick(), mascot, now: now)
+        }
+    }
+
+    /// Exposed for tests.
+    func perform(_ trick: MascotPlay.Trick, _ mascot: Mascot, now: TimeInterval) {
+        guard let layer = mascot.view.layer else { return }
+        switch trick {
+        case .spin:
+            layer.add(MascotPlay.spin(for: layer), forKey: MascotPlay.trickKey)
+        case .jump:
+            let scale = mascot.size.height / metrics.footprint.height
+            layer.add(MascotPlay.jump(for: layer, height: 10 * metrics.pointsPerSpritePixel * scale),
+                      forKey: MascotPlay.trickKey)
+        case .zoomies:
+            mascot.boostUntil = now + MascotPlay.zoomiesDuration
+            updateGait(mascot)
+        case .skateboard:
+            // One skateboard, one dance floor: someone else is on it, so
+            // show off another way.
+            guard !mascots.values.contains(where: { if case .riding = $0.activity { return true }; return false }) else {
+                return perform(.spin, mascot, now: now)
+            }
+            mascot.activity = .riding(until: now + MascotPlay.skateDuration)
+            showSprite(mascot)
+        case .dance:
+            guard !mascots.values.contains(where: { if case .dancing = $0.activity { return true }; return false }) else {
+                return perform(.jump, mascot, now: now)
+            }
+            mascot.activity = .dancing(until: now + MascotPlay.danceDuration)
+            showSprite(mascot)
+        case .soccer:
+            if !startGame(by: mascot, now: now) { perform(.dance, mascot, now: now) }
+        }
+    }
+
+    // MARK: - Football
+
+    /// A ball on the stage and the game around it.
+    final class Game {
+        let view = NSView()
+        let art = CALayer()
+        var ball: MascotPlay.Ball
+        var lane: Int
+        let until: TimeInterval
+        /// Who touched it last, to celebrate if it goes in.
+        var lastKicker: String?
+        /// Signed distance rolled, which turns the art.
+        var rolled: CGFloat = 0
+
+        init(ball: MascotPlay.Ball, lane: Int, until: TimeInterval) {
+            self.ball = ball
+            self.lane = lane
+            self.until = until
+        }
+    }
+
+    /// The game being played, if any. One at a time, in one lane.
+    private(set) var game: Game?
+
+    private var ballDiameter: CGFloat { MascotPlay.ballPixels * metrics.pointsPerSpritePixel }
+
+    /// Where the ball's centre may be in `lane`.
+    private func ballRange(_ lane: ClosedRange<CGFloat>) -> ClosedRange<CGFloat> {
+        let r = ballDiameter / 2
+        let low = lane.lowerBound + r, high = lane.upperBound - r
+        return low <= high ? low...high : (lane.lowerBound + lane.upperBound) / 2...(lane.lowerBound + lane.upperBound) / 2
+    }
+
+    /// Puts a ball down just in front of `mascot`. Returns false when a game
+    /// is already on.
+    @discardableResult
+    func startGame(by mascot: Mascot, now: TimeInterval) -> Bool {
+        guard game == nil, lanes.indices.contains(mascot.lane) else { return false }
+        let range = ballRange(lanes[mascot.lane])
+        let ahead = mascot.x + mascot.size.width / 2 + mascot.direction * (mascot.size.width / 2 + ballDiameter)
+        let game = Game(ball: MascotPlay.Ball(x: min(max(ahead, range.lowerBound), range.upperBound)),
+                        lane: mascot.lane, until: now + MascotPlay.gameDuration)
+        game.view.wantsLayer = true
+        game.art.contents = MascotPlay.ballImage()
+        game.art.magnificationFilter = .nearest
+        game.view.layer?.addSublayer(game.art)
+        game.view.alphaValue = 0
+        view.addSubview(game.view, positioned: .below, relativeTo: nil)
+        NSAnimationContext.runAnimationGroup { ctx in
+            ctx.duration = 0.3
+            game.view.animator().alphaValue = 1
+        }
+        self.game = game
+        layoutBall()
+        return true
+    }
+
+    /// One tick of the game: the ball rolls, every free Clawd in its lane runs
+    /// after it and kicks it when he gets there, and a goal makes the last
+    /// kicker celebrate. Busy Clawds walk on as usual.
+    private func playFootball(now: TimeInterval) {
+        guard let game else { return }
+        guard lanes.indices.contains(game.lane), now < game.until else { endGame(); return }
+        let scale = metrics.pointsPerSpritePixel
+        let before = game.ball.x
+        let (ball, goal) = MascotPlay.roll(game.ball, range: ballRange(lanes[game.lane]), scale: scale)
+        game.ball = ball
+        game.rolled += ball.x - before
+        if goal, let id = game.lastKicker, let scorer = mascots[id], scorer.activity == .none {
+            scorer.activity = .celebrating(until: now + MascotPlay.celebrationDuration)
+            showSprite(scorer)
+            game.lastKicker = nil
+        }
+        for (id, mascot) in mascots
+        where mascot.lane == game.lane && mascot.activity == .none
+            && MascotPlay.trickStates.contains(mascot.state) && isHome(mascot) {
+            let offset = game.ball.x - (mascot.x + mascot.size.width / 2)
+            if abs(offset) > mascot.size.width * 0.1 { mascot.direction = offset > 0 ? 1 : -1 }
+            guard abs(offset) <= (mascot.size.width + ballDiameter) / 2, game.ball.y < ballDiameter,
+                  now >= mascot.nextKick else { continue }
+            game.ball = MascotPlay.kick(game.ball, direction: offset == 0 ? mascot.direction : offset,
+                                        power: .random(in: 0...1), scale: scale)
+            game.lastKicker = id
+            mascot.nextKick = now + MascotPlay.kickCooldown
+            if let layer = mascot.view.layer {
+                let size = mascot.size.height / metrics.footprint.height
+                layer.add(MascotPlay.jump(for: layer, height: 4 * scale * size), forKey: MascotPlay.trickKey)
+            }
+        }
+        layoutBall()
+    }
+
+    /// The ball on the ground (or in the air), turned a quarter at a time as
+    /// it rolls, so the pixel art stays crisp.
+    private func layoutBall() {
+        guard let game else { return }
+        let d = ballDiameter
+        var frame = NSRect(x: game.ball.x - d / 2, y: game.ball.y, width: d, height: d)
+        if metrics.crisp, view.window != nil {
+            frame = view.backingAlignedRect(frame, options: .alignAllEdgesNearest)
+        }
+        game.view.frame = frame
+        let quarters = (game.rolled / (CGFloat.pi * d / 4)).rounded(.down)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        // bounds and position, not frame: the layer is rotated.
+        game.art.bounds = CGRect(origin: .zero, size: frame.size)
+        game.art.position = CGPoint(x: frame.width / 2, y: frame.height / 2)
+        game.art.setAffineTransform(CGAffineTransform(rotationAngle: -quarters * .pi / 2))
+        CATransaction.commit()
+    }
+
+    /// Full time: the ball fades away.
+    func endGame() {
+        guard let game else { return }
+        self.game = nil
+        NSAnimationContext.runAnimationGroup({ ctx in
+            ctx.duration = 0.4
+            game.view.animator().alphaValue = 0
+        }, completionHandler: {
+            game.view.removeFromSuperview()
+        })
     }
 
     private func walker(_ mascot: Mascot) -> MascotPlay.Walker {

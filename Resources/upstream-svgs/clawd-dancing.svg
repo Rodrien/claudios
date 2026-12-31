@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -25 45 45" width="500" height="500">
+  <!-- Original to clawd-touchbar: dancing. Disco point up and down, hips
+       swinging, a step from foot to foot and music notes floating up.
+       Loops every 1.6 s. -->
+  <defs>
+    <style>
+      .body { animation: groove 0.8s infinite ease-in-out; transform-origin: 7.5px 15px; }
+      .legs-a { animation: step-a 0.8s infinite steps(1, end); }
+      .legs-b { animation: step-b 0.8s infinite steps(1, end); }
+      .arm-up { animation: point 1.6s infinite steps(1, end); }
+      .arm-down { animation: point-alt 1.6s infinite steps(1, end); }
+      .note { opacity: 0; animation: note 1.6s infinite linear; }
+      .n2 { animation-delay: -0.8s; }
+
+      @keyframes groove {
+        0%, 100% { transform: translateX(-0.5px) rotate(-6deg); }
+        50% { transform: translateX(0.5px) rotate(6deg); }
+      }
+      @keyframes step-a { 0% { transform: translateY(-1px); } 50% { transform: translateY(0); } }
+      @keyframes step-b { 0% { transform: translateY(0); } 50% { transform: translateY(-1px); } }
+      @keyframes point { 0% { opacity: 1; } 50% { opacity: 0; } }
+      @keyframes point-alt { 0% { opacity: 0; } 50% { opacity: 1; } }
+      @keyframes note {
+        0% { transform: translate(0, 0); opacity: 0; }
+        15% { opacity: 1; }
+        50% { transform: translate(1px, -3px); }
+        85% { opacity: 0.8; }
+        100% { transform: translate(-0.5px, -6px); opacity: 0; }
+      }
+    </style>
+    <g id="note">
+      <rect x="1" y="0" width="1" height="3"/>
+      <rect x="2" y="0" width="1" height="1"/>
+      <rect x="0" y="2" width="2" height="2"/>
+    </g>
+  </defs>
+
+  <g class="note n1" fill="#BA68C8"><use href="#note" x="-4" y="4"/></g>
+  <g class="note n2" fill="#4FC3F7"><use href="#note" x="17" y="3"/></g>
+
+  <g fill="#DE886D">
+    <g class="legs-a">
+      <rect x="3" y="12" width="1" height="3"/>
+      <rect x="5" y="12" width="1" height="3"/>
+    </g>
+    <g class="legs-b">
+      <rect x="9" y="12" width="1" height="3"/>
+      <rect x="11" y="12" width="1" height="3"/>
+    </g>
+  </g>
+  <g class="body">
+    <rect x="2" y="6" width="11" height="7" fill="#DE886D"/>
+    <!-- Pose A: left arm up, right arm down -->
+    <g class="arm-up" fill="#DE886D">
+      <rect x="0" y="4" width="2" height="5"/>
+      <rect x="13" y="11" width="2" height="2"/>
+    </g>
+    <!-- Pose B: right arm up, left arm down -->
+    <g class="arm-down" fill="#DE886D">
+      <rect x="13" y="4" width="2" height="5"/>
+      <rect x="0" y="11" width="2" height="2"/>
+    </g>
+    <!-- Content eyes, shut in the groove -->
+    <g fill="#000000">
+      <rect x="3.5" y="9" width="2" height="0.6"/>
+      <rect x="9.5" y="9" width="2" height="0.6"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -25 45 45" width="500" height="500">
+  <!-- Original to clawd-touchbar: dizzy after something went wrong. X eyes,
+       wobbling on his feet, and stars circling over his head.
+       Loops every 1.6 s. -->
+  <defs>
+    <style>
+      .wobble { transform-origin: 7.5px 15px; animation: wobble 1.6s infinite ease-in-out; }
+      .star { animation: orbit 1.6s infinite linear; }
+      .s2 { animation-delay: -0.533s; }
+      .s3 { animation-delay: -1.066s; }
+      .arm-l { transform-origin: 1px 10px; animation: flop-l 0.8s infinite alternate ease-in-out; }
+      .arm-r { transform-origin: 14px 10px; animation: flop-r 0.8s infinite alternate ease-in-out; }
+
+      @keyframes wobble {
+        0%, 100% { transform: rotate(-7deg); }
+        50% { transform: rotate(7deg); }
+      }
+      /* An ellipse over the head: front (low, big) to back (high, small). */
+      @keyframes orbit {
+        0%    { transform: translate(7px, 4px) scale(1.1); }
+        25%   { transform: translate(13px, 3px) scale(0.9); }
+        50%   { transform: translate(7px, 2px) scale(0.7); }
+        75%   { transform: translate(1px, 3px) scale(0.9); }
+        100%  { transform: translate(7px, 4px) scale(1.1); }
+      }
+      @keyframes flop-l { 0% { transform: rotate(-20deg); } 100% { transform: rotate(15deg); } }
+      @keyframes flop-r { 0% { transform: rotate(15deg); } 100% { transform: rotate(-20deg); } }
+    </style>
+    <g id="star">
+      <rect x="-0.5" y="-1.5" width="1" height="1"/>
+      <rect x="-1.5" y="-0.5" width="3" height="1"/>
+      <rect x="-0.5" y="0.5" width="1" height="1"/>
+    </g>
+  </defs>
+
+  <g class="wobble">
+    <g fill="#DE886D">
+      <rect x="3" y="12" width="1" height="3"/>
+      <rect x="5" y="12" width="1" height="3"/>
+      <rect x="9" y="12" width="1" height="3"/>
+      <rect x="11" y="12" width="1" height="3"/>
+    </g>
+    <rect x="2" y="6" width="11" height="7" fill="#DE886D"/>
+    <g class="arm-l"><rect x="0" y="9" width="2" height="2" fill="#DE886D"/></g>
+    <g class="arm-r"><rect x="13" y="9" width="2" height="2" fill="#DE886D"/></g>
+    <!-- X eyes -->
+    <g fill="#000000">
+      <rect x="3.5" y="8" width="0.6" height="0.6"/><rect x="5" y="8" width="0.6" height="0.6"/>
+      <rect x="4.25" y="8.7" width="0.6" height="0.6"/>
+      <rect x="3.5" y="9.4" width="0.6" height="0.6"/><rect x="5" y="9.4" width="0.6" height="0.6"/>
+      <rect x="9.5" y="8" width="0.6" height="0.6"/><rect x="11" y="8" width="0.6" height="0.6"/>
+      <rect x="10.25" y="8.7" width="0.6" height="0.6"/>
+      <rect x="9.5" y="9.4" width="0.6" height="0.6"/><rect x="11" y="9.4" width="0.6" height="0.6"/>
+    </g>
+  </g>
+  <g class="star s1" fill="#FFD54F"><use href="#star"/></g>
+  <g class="star s2" fill="#FFF176"><use href="#star"/></g>
+  <g class="star s3" fill="#FFCA28"><use href="#star"/></g>
+</svg>

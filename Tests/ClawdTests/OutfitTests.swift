@@ -232,7 +232,7 @@ final class OutfitTests: XCTestCase {
     /// the canvas, in the desktop pet's window and on the Touch Bar.
     func testDecode_everySpriteWearsEveryOutfitUnclipped() throws {
         let sprites = try allSprites()
-        XCTAssertEqual(sprites.count, 16)
+        XCTAssertEqual(sprites.count, 25)
         let plain = sprites.map { SpriteFrames.decode(url: $0) }
         let pairs = Outfit.allCases.flatMap { outfit in sprites.indices.map { (outfit, $0) } }
         // Decoding 80 sprites takes a while: spread them over the cores.

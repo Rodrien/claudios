@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -25 45 45" width="500" height="500">
+  <!-- Original to clawd-touchbar: juggling three balls in a shower pattern,
+       eyes following them. Loops every 1.5 s. -->
+  <defs>
+    <style>
+      .ball { animation: shower 1.5s infinite linear; }
+      .b2 { animation-delay: -0.5s; }
+      .b3 { animation-delay: -1s; }
+      .arm-l { animation: toss-l 0.5s infinite ease-in-out; }
+      .arm-r { animation: toss-r 0.5s infinite ease-in-out; }
+      .body { animation: bounce 0.5s infinite ease-in-out; }
+      .eyes { animation: look 1.5s infinite steps(1, end); }
+
+      /* Up and over from the left hand to the right, then a quick pass back low. */
+      @keyframes shower {
+        0%   { transform: translate(0px, 9px); }
+        10%  { transform: translate(1px, 4px); }
+        20%  { transform: translate(3px, 0.5px); }
+        30%  { transform: translate(6.5px, -1px); }
+        40%  { transform: translate(10px, 0.5px); }
+        50%  { transform: translate(12px, 4px); }
+        60%  { transform: translate(13px, 9px); }
+        80%  { transform: translate(6.5px, 12px); }
+        100% { transform: translate(0px, 9px); }
+      }
+      @keyframes toss-l {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-1.5px); }
+      }
+      @keyframes toss-r {
+        0%, 100% { transform: translateY(-1.5px); }
+        50% { transform: translateY(0); }
+      }
+      @keyframes bounce {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-0.5px); }
+      }
+      @keyframes look {
+        0%   { transform: translate(-0.5px, -0.5px); }
+        33%  { transform: translate(0px, -1px); }
+        66%  { transform: translate(0.5px, -0.5px); }
+      }
+    </style>
+  </defs>
+
+  <g fill="#DE886D">
+    <rect x="3" y="12" width="1" height="3"/>
+    <rect x="5" y="12" width="1" height="3"/>
+    <rect x="9" y="12" width="1" height="3"/>
+    <rect x="11" y="12" width="1" height="3"/>
+  </g>
+  <g class="body">
+    <rect x="2" y="6" width="11" height="7" fill="#DE886D"/>
+    <g class="arm-l"><rect x="0" y="9" width="2" height="2" fill="#DE886D"/></g>
+    <g class="arm-r"><rect x="13" y="9" width="2" height="2" fill="#DE886D"/></g>
+    <g class="eyes" fill="#000000">
+      <rect x="4" y="8" width="1" height="2"/>
+      <rect x="10" y="8" width="1" height="2"/>
+    </g>
+  </g>
+
+  <rect class="ball b1" x="0" y="-1" width="2" height="2" fill="#4FC3F7"/>
+  <rect class="ball b2" x="0" y="-1" width="2" height="2" fill="#FFD54F"/>
+  <rect class="ball b3" x="0" y="-1" width="2" height="2" fill="#81C784"/>
+</svg>

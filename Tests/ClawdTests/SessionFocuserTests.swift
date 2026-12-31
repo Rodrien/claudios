@@ -138,6 +138,56 @@ final class SessionFocuserTests: XCTestCase {
         XCTAssertFalse(OrcaFocuser.reveal(environment: ["ORCA_TERMINAL_HANDLE": ""], app: nil))
     }
 
+    func testOrcaChat_sessionIdMustLookLikeAUUID() {
+        XCTAssertTrue(OrcaFocuser.isSessionId("c37135c6-bdb2-47fe-aa4c-0b53847f138f"))
+        XCTAssertFalse(OrcaFocuser.isSessionId(""))
+        XCTAssertFalse(OrcaFocuser.isSessionId("abc'); process.exit(1); ('"))
+        XCTAssertFalse(OrcaFocuser.isSessionId("a b"))
+        XCTAssertFalse(OrcaFocuser.isSessionId("ñ"))
+        XCTAssertFalse(OrcaFocuser.isSessionId(String(repeating: "a", count: 65)))
+    }
+
+    func testOrcaChat_revealedOnlyWhenBothEnvelopeAndResultAreOk() {
+        XCTAssertTrue(OrcaFocuser.isChatRevealed(Data(#"{"ok":true,"result":{"ok":true,"sessionId":"x"}}"#.utf8)))
+        XCTAssertFalse(OrcaFocuser.isChatRevealed(Data(#"{"ok":true,"result":{"ok":false,"error":{"code":"x"}}}"#.utf8)))
+        XCTAssertFalse(OrcaFocuser.isChatRevealed(Data(#"{"ok":false,"error":{"code":"invalid_argument"}}"#.utf8)))
+        XCTAssertFalse(OrcaFocuser.isChatRevealed(Data()))
+    }
+
+    func testOrcaChatRunner_prefersBundledNodeThenElectron_inTheHostingAppFirst() {
+        let app = URL(fileURLWithPath: "/Volumes/Beta/Orca.app")
+        let client = "/Volumes/Beta/Orca.app/Contents/Resources/app.asar.unpacked/out/cli/runtime/client.js"
+        let node = "/Volumes/Beta/Orca.app/Contents/Helpers/Orca Agents.app/Contents/MacOS/Orca Agents"
+        let electron = "/Volumes/Beta/Orca.app/Contents/MacOS/Orca"
+
+        let withNode = OrcaFocuser.chatRunner(appBundle: app, home: "/Users/me",
+                                              exists: { [node, electron].contains($0) }, fileExists: { $0 == client })
+        XCTAssertEqual(withNode?.executable, node)
+        XCTAssertEqual(withNode?.client, client)
+        XCTAssertEqual(withNode?.environment, [:])
+
+        let electronOnly = OrcaFocuser.chatRunner(appBundle: app, home: "/Users/me",
+                                                  exists: { $0 == electron }, fileExists: { $0 == client })
+        XCTAssertEqual(electronOnly?.executable, electron)
+        XCTAssertEqual(electronOnly?.environment, ["ELECTRON_RUN_AS_NODE": "1"])
+
+        let standard = OrcaFocuser.chatRunner(appBundle: nil, home: "/Users/me", exists: { _ in true },
+                                              fileExists: { $0.hasPrefix("/Users/me/Applications/Orca.app/") })
+        XCTAssertEqual(standard?.client, "/Users/me/Applications/Orca.app/Contents/Resources/app.asar.unpacked/out/cli/runtime/client.js")
+
+        XCTAssertNil(OrcaFocuser.chatRunner(appBundle: app, exists: { _ in true }, fileExists: { _ in false }))
+    }
+
+    func testOrcaRevealChat_skipsSessionsThatAreNotChatsOrNotInOrca() {
+        XCTAssertFalse(OrcaFocuser.revealChat(environment: [:], appBundle: nil))
+        XCTAssertFalse(OrcaFocuser.revealChat(environment: ["ORCA_AGENT_SESSION_ID": "not a uuid!"], appBundle: nil))
+    }
+
+    func testOrcaRevealChatScript_takesItsInputsAsArguments() {
+        XCTAssertTrue(OrcaFocuser.revealChatScript.contains("process.argv.slice(-2)"))
+        XCTAssertTrue(OrcaFocuser.revealChatScript.contains("'agentSession.reveal'"))
+    }
+
     // MARK: - Terminal / iTerm2
 
     func testTabScripts_matchTheTTYInTheRightApp() throws {
