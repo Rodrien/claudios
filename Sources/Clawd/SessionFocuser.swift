@@ -50,7 +50,10 @@ enum SessionFocuser {
         // Orca: switch the pane first so the window comes up already showing it.
         if OrcaFocuser.reveal(environment: host.environment, app: app) {
             DispatchQueue.main.async { activate(app) }
-            return "\(name) terminal \(host.environment[OrcaFocuser.handleKey] ?? "")"
+            if let handle = host.environment[OrcaFocuser.handleKey], !handle.isEmpty {
+                return "\(name) terminal \(handle)"
+            }
+            return "\(name) chat \(host.environment[OrcaFocuser.chatSessionKey] ?? "")"
         }
         // Raise the app straight away: the tab script can block on a permission prompt.
         DispatchQueue.main.async { activate(app) }

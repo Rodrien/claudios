@@ -44,6 +44,11 @@ final class SpriteAnimator {
         "Write": "working/clawd-building.gif",
         "Edit":  "working/clawd-building.gif",
         "Read":  "idle/clawd-idle-reading.gif",
+        // Looking for something: the magnifying glass.
+        "Grep":      "working/clawd-searching.gif",
+        "Glob":      "working/clawd-searching.gif",
+        "WebSearch": "working/clawd-searching.gif",
+        "WebFetch":  "working/clawd-searching.gif",
         // Context compaction (PreCompact): tidying up the conversation.
         StateMachine.compactTool: "working/clawd-sweeping.gif",
     ]
@@ -98,15 +103,100 @@ final class SpriteAnimator {
     ///   1. Tool-specific override (only when state == .working)
     ///   2. State-level override (e.g., .awaiting → idle/clawd-bubble.gif)
     ///   3. Round-robin in the per-state pool (v1 behavior, default)
-    func set(state: ClawdState, tool: String? = nil, animated: Bool = true) {
-        guard let url = pickURL(state: state, tool: tool) else {
+    /// `walking` asks for the version whose feet step (`WalkingLegs`), for a
+    /// Clawd on the move.
+    ///
+    /// `inUse` counts the sprites other Clawds on the stage show now (by
+    /// `currentSpritePath`): the pick is the first candidate nobody shows,
+    /// else the one fewest show. When it has to repeat one, it starts at a
+    /// random point of the loop, so the two at least don't move in step.
+    func set(state: ClawdState, tool: String? = nil, animated: Bool = true, walking: Bool = false,
+             inUse: [String: Int] = [:]) {
+        let options = candidates(state: state, tool: tool)
+        guard let path = Self.pick(options, inUse: inUse), let url = bundledURL(forSpritePath: path) else {
             FileHandle.standardError.write(Data(
                 "claudios: no sprites in pool for state \(state.rawValue)\n".utf8
             ))
             return
         }
+        FileHandle.standardOutput.write(Data(
+            "claudios: sprite -> \(path) (state=\(state.rawValue)\(tool.map { ", tool=\($0)" } ?? ""))\n".utf8
+        ))
+        show(url, animated: animated, walking: walking, offset: (inUse[path] ?? 0) > 0)
+        currentSpritePath = path
+        currentState = state
+    }
 
-        guard let sprite = frameCache.frames(at: url, outfit: overlayView == nil ? nil : outfit()) else {
+    /// The first of `options` nobody else shows, else the least shown
+    /// (earliest on a tie).
+    static func pick(_ options: [String], inUse: [String: Int]) -> String? {
+        options.enumerated().min { a, b in
+            let (ca, cb) = (inUse[a.element] ?? 0, inUse[b.element] ?? 0)
+            return ca != cb ? ca < cb : a.offset < b.offset
+        }?.element
+    }
+
+    /// Sprites that can show `state` (and `tool`), best first, as
+    /// "<folder>/<file>.gif" paths:
+    ///
+    /// 1. The tool's own sprite while working (Bash types), then the rest of
+    ///    the working pool.
+    /// 2. The state's own sprite where it has one (asking waves the
+    ///    lightbulb, awaiting blows a bubble), then its alternates: the other
+    ///    notification sprites for asking, the idle pool for awaiting.
+    /// 3. The state's pool, starting where this Clawd's round-robin got to,
+    ///    so the same animation doesn't repeat in a row.
+    func candidates(state: ClawdState, tool: String?) -> [String] {
+        func pool(_ state: ClawdState) -> [String] {
+            let urls = pools[state] ?? []
+            guard !urls.isEmpty else { return [] }
+            let cursor = poolCursors[state] ?? 0
+            poolCursors[state] = (cursor + 1) % urls.count
+            return (urls[cursor...] + urls[..<cursor]).map { "\(state.rawValue)/\($0.lastPathComponent)" }
+        }
+        var first: [String] = []
+        var rest: [String]
+        if state == .working, let tool, let path = Self.toolSpriteOverrides[tool] {
+            first = [path]
+            rest = pool(.working)
+        } else if let path = Self.stateSpriteOverrides[state] {
+            first = [path]
+            rest = pool(Self.alternates[state] ?? state)
+        } else {
+            rest = pool(state)
+        }
+        var seen = Set<String>()
+        return (first + rest).filter { seen.insert($0).inserted }
+    }
+
+    /// Where a state with its own sprite finds others to show instead.
+    private static let alternates: [ClawdState: ClawdState] = [
+        .asking: .notification,
+        .awaiting: .idle,
+    ]
+
+    /// The sprite on screen, as "<folder>/<file>.gif".
+    private(set) var currentSpritePath: String?
+
+    /// Shows one sprite by its "<folder>/<file>.gif" path under `sprites/`,
+    /// whatever the state: what Clawd does while playing (skateboarding,
+    /// dancing, celebrating a goal). The next `set(state:)` replaces it.
+    func set(sprite path: String, animated: Bool = true) {
+        guard let url = bundledURL(forSpritePath: path) else {
+            FileHandle.standardError.write(Data("claudios: missing sprite \(path)\n".utf8))
+            return
+        }
+        show(url, animated: animated)
+        currentSpritePath = path
+    }
+
+    /// The sprite on screen moves its feet as Clawd walks.
+    var currentLegsWalk: Bool { currentFrames?.legsWalk ?? false }
+
+    /// `offset` starts the loop at a random point instead of its first frame.
+    private func show(_ url: URL, animated: Bool, walking: Bool = false, offset: Bool = false) {
+
+        guard let sprite = frameCache.frames(at: url, outfit: overlayView == nil ? nil : outfit(), walking: walking) else {
             FileHandle.standardError.write(Data(
                 "claudios: could not decode sprite \(url.lastPathComponent)\n".utf8
             ))
@@ -130,7 +220,9 @@ final class SpriteAnimator {
         // The animation, restarted from frame 0 as a new image was in
         // NSImageView, is what shows. (AppKit may reset the model contents.)
         layer.contents = sprite.frames.first
-        layer.add(sprite.animation(), forKey: Self.framesKey)
+        let frames = sprite.animation()
+        if offset { frames.timeOffset = Double.random(in: 0..<max(sprite.duration, 0.001)) }
+        layer.add(frames, forKey: Self.framesKey)
         // Added in the same transaction, the outfit starts on the same frame.
         if let overlay = overlayView?.layer {
             if animated, currentState != nil {
@@ -142,43 +234,18 @@ final class SpriteAnimator {
             }
             if let overlays = sprite.overlays {
                 overlay.contents = overlays.first
-                overlay.add(sprite.animation(of: overlays), forKey: Self.framesKey)
+                let hats = sprite.animation(of: overlays)
+                hats.timeOffset = frames.timeOffset
+                overlay.add(hats, forKey: Self.framesKey)
             } else {
                 overlay.removeAnimation(forKey: Self.framesKey)
                 overlay.contents = nil
             }
         }
         CATransaction.commit()
-        currentState = state
     }
 
     private static let framesKey = "clawd.frames"
-
-    private func pickURL(state: ClawdState, tool: String?) -> URL? {
-        // 1. Tool override (only meaningful during .working).
-        if state == .working, let tool, let path = Self.toolSpriteOverrides[tool] {
-            FileHandle.standardOutput.write(Data(
-                "claudios: sprite -> \(path) (tool=\(tool))\n".utf8
-            ))
-            return bundledURL(forSpritePath: path)
-        }
-        // 2. State override (e.g., .awaiting points to an idle pool sprite).
-        if let path = Self.stateSpriteOverrides[state] {
-            FileHandle.standardOutput.write(Data(
-                "claudios: sprite -> \(path) (state=\(state.rawValue) override)\n".utf8
-            ))
-            return bundledURL(forSpritePath: path)
-        }
-        // 3. Round-robin in the per-state pool.
-        guard let pool = pools[state], !pool.isEmpty else { return nil }
-        let cursor = poolCursors[state] ?? 0
-        poolCursors[state] = (cursor + 1) % pool.count
-        let picked = pool[cursor]
-        FileHandle.standardOutput.write(Data(
-            "claudios: sprite -> \(state.rawValue)/\(picked.lastPathComponent) (pool[\(cursor)/\(pool.count - 1)])\n".utf8
-        ))
-        return picked
-    }
 
     /// Resolve a "<state>/<filename>.gif" path inside the bundle's sprites/ tree.
     private func bundledURL(forSpritePath path: String) -> URL? {

@@ -13,7 +13,7 @@ BUILD_NUMBER ?=
 
 PLISTBUDDY  := /usr/libexec/PlistBuddy
 
-.PHONY: all build bundle sign run dist demo check-version clean
+.PHONY: all build bundle sign run dist demo showcase check-version clean
 
 all: sign
 
@@ -77,3 +77,14 @@ demo:
 		-filter_complex "split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" \
 		assets/demo.gif
 	rm $(DEMO_DIR)/frames.bgra
+
+# GIFs of the newer Clawds (assets/new-clawds.gif, colours.gif, playtime.gif),
+# drawn from the app's sprites. No ffmpeg needed. See assets/RECORDING.md.
+SHOWCASE_DIR     := .build/showcase
+SHOWCASE_SOURCES := scripts/make-showcase.swift $(addprefix Sources/Clawd/,SpriteFrames.swift ClawdHead.swift \
+                    Hat.swift Headgear.swift Outfit.swift Preferences.swift WalkingLegs.swift ClawdColor.swift \
+                    MascotPlay.swift ClawdState.swift)
+showcase:
+	mkdir -p $(SHOWCASE_DIR)
+	swiftc -O -parse-as-library -o $(SHOWCASE_DIR)/make-showcase $(SHOWCASE_SOURCES)
+	$(SHOWCASE_DIR)/make-showcase .

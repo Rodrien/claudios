@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -25 45 45" width="500" height="500">
+  <!-- Original to clawd-touchbar: riding a skateboard. Knees bent, arms out
+       for balance, wheels turning and speed lines behind. Loops every 1.2 s. -->
+  <defs>
+    <style>
+      .rider { animation: ride 1.2s infinite ease-in-out; transform-origin: 7.5px 15px; }
+      .arm-l { animation: balance-l 1.2s infinite ease-in-out; transform-origin: 2px 9px; }
+      .arm-r { animation: balance-r 1.2s infinite ease-in-out; transform-origin: 13px 9px; }
+      .spoke-a { animation: spin-a 0.3s infinite steps(1, end); }
+      .spoke-b { animation: spin-b 0.3s infinite steps(1, end); }
+      .wind { animation: wind 0.6s infinite linear; opacity: 0; }
+      .w2 { animation-delay: -0.2s; }
+      .w3 { animation-delay: -0.4s; }
+
+      @keyframes ride {
+        0%, 100% { transform: translateY(0) rotate(-2deg); }
+        50% { transform: translateY(0.5px) rotate(2deg); }
+      }
+      @keyframes balance-l {
+        0%, 100% { transform: rotate(-20deg); }
+        50% { transform: rotate(10deg); }
+      }
+      @keyframes balance-r {
+        0%, 100% { transform: rotate(-10deg); }
+        50% { transform: rotate(20deg); }
+      }
+      @keyframes spin-a { 0% { opacity: 1; } 50% { opacity: 0; } }
+      @keyframes spin-b { 0% { opacity: 0; } 50% { opacity: 1; } }
+      @keyframes wind {
+        0% { transform: translateX(0); opacity: 0; }
+        20% { opacity: 0.8; }
+        100% { transform: translateX(-5px); opacity: 0; }
+      }
+    </style>
+  </defs>
+
+  <!-- Speed lines -->
+  <g fill="#B0BEC5">
+    <rect class="wind w1" x="-3" y="8" width="3" height="0.6"/>
+    <rect class="wind w2" x="-4" y="11" width="3" height="0.6"/>
+    <rect class="wind w3" x="-3" y="14" width="2" height="0.6"/>
+  </g>
+
+  <!-- Board: deck with kicked-up tail and nose, two wheels -->
+  <g>
+    <rect x="0" y="15" width="15" height="1" fill="#5C6BC0"/>
+    <rect x="-1" y="14" width="1" height="1" fill="#5C6BC0"/>
+    <rect x="15" y="14" width="1" height="1" fill="#5C6BC0"/>
+    <rect x="1" y="15.4" width="13" height="0.3" fill="#FFCA28"/>
+    <g>
+      <rect x="2" y="16" width="2" height="2" fill="#37474F"/>
+      <rect x="11" y="16" width="2" height="2" fill="#37474F"/>
+      <g class="spoke-a" fill="#ECEFF1">
+        <rect x="2.5" y="16.5" width="1" height="0.5"/>
+        <rect x="11.5" y="16.5" width="1" height="0.5"/>
+      </g>
+      <g class="spoke-b" fill="#ECEFF1">
+        <rect x="3" y="17" width="0.5" height="0.5"/>
+        <rect x="12" y="17" width="0.5" height="0.5"/>
+      </g>
+    </g>
+  </g>
+
+  <g class="rider">
+    <!-- Bent knees: short legs -->
+    <g fill="#DE886D">
+      <rect x="3" y="13" width="1" height="2"/>
+      <rect x="5" y="13" width="1" height="2"/>
+      <rect x="9" y="13" width="1" height="2"/>
+      <rect x="11" y="13" width="1" height="2"/>
+    </g>
+    <rect x="2" y="7" width="11" height="7" fill="#DE886D"/>
+    <g class="arm-l"><rect x="-1" y="9" width="3" height="2" fill="#DE886D"/></g>
+    <g class="arm-r"><rect x="13" y="9" width="3" height="2" fill="#DE886D"/></g>
+    <!-- Focused eyes, looking ahead -->
+    <g fill="#000000">
+      <rect x="4.5" y="9" width="1" height="2"/>
+      <rect x="10.5" y="9" width="1" height="2"/>
+    </g>
+  </g>
+</svg>

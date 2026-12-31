@@ -213,12 +213,15 @@ struct HookContext: Decodable, Equatable {
     let agentId: String?
     let agentType: String?
     let cwd: String?
+    /// The session's transcript (JSONL), where its token usage is read from.
+    var transcriptPath: String? = nil
 
     enum CodingKeys: String, CodingKey {
         case sessionId = "session_id"
         case agentId = "agent_id"
         case agentType = "agent_type"
         case cwd
+        case transcriptPath = "transcript_path"
     }
 
     static func parse(json data: Data) throws -> HookContext {

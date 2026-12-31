@@ -137,7 +137,7 @@ Ten states, driven by Claude Code hook events:
 | `error` | `PostToolUseFailure`, `StopFailure`, or `Stop` with a tool call still unfinished | Downed Clawd with "ERROR". See below for where it goes next. |
 | `notification` | Reserved for future non-blocking `Notification` types | Not currently triggered |
 | `awaiting` | Clean `Stop` (Claude finished, your turn), or a tool call you interrupted | Attentive bubble pose. Falls through to `sleeping` after ~30 min of no events. |
-| `sleeping` | Auto-fallthrough from `awaiting` after a long idle | Dozing on its feet or curled up with floating "z"s (alternates). Stays until next `SessionStart` or `UserPromptSubmit`. |
+| `sleeping` | Auto-fallthrough from `awaiting` after a long idle | Dozing on its feet, or sleepwalking with his arms out and floating "z"s (alternates). Stays until next `SessionStart` or `UserPromptSubmit`. |
 
 Where `error` goes next depends on what failed:
 
@@ -152,16 +152,19 @@ Within the `working` state, the most common Claude Code tools route to specific 
 | `Bash` | typing | Hands on the keyboard |
 | `Write`, `Edit` | building | Hammer + hard hat, making something |
 | `Read` | reading | Sitting with a book |
+| `Grep`, `Glob`, `WebSearch`, `WebFetch` | searching | Sweeping a magnifying glass around; a sparkle when something turns up |
 | context compaction (`PreCompact`) | sweeping, squeezing like an accordion | Squashing the conversation down; he springs back up when it's done |
-| anything else | round-robin through working pool | Typing, building, sweeping, carrying |
+| anything else | round-robin through working pool | Typing, building, sweeping, carrying, searching |
 
-Clawd walks across the left half of the Touch Bar continuously, regardless of state. The Control Strip stays visible on the right. The state controls which sprite is shown; per state without a specific override, sprites round-robin through a pool so the same animation doesn't repeat in a row.
+Idle Clawds also juggle, and a happy one sometimes throws a little confetti party.
+
+Clawd walks across the left half of the Touch Bar continuously, regardless of state. Each state has its own pace: he paces slowly while thinking, hurries over when asking for you, limps after an error and barely shuffles while asleep. His feet step as he goes: alternate pairs lift, a trot. The Control Strip stays visible on the right. The state controls which sprite is shown; per state without a specific override, sprites round-robin through a pool so the same animation doesn't repeat in a row.
 
 ### One Clawd per session
 
-Every live Claude Code session gets its own Clawd with its own state, so one session's tool call never masks another's. The first session keeps the classic orange; each additional one gets a different hue. Subagents (the Agent tool, forks, workflow agents) show up as smaller Clawds in their parent session's colour and leave when they hand their result back.
+Every live Claude Code session gets its own Clawd with its own state, so one session's tool call never masks another's. The first session keeps the classic orange; each additional one gets its own colour, sixteen in all: eight hues, then deep blue, red, green, silver, charcoal, pastel mint and lavender, and dark gold. And no two Clawds show the same animation: a Clawd changing sprite picks one nobody else is showing, so two sessions running `Bash` don't both type (the second gets another working sprite), and two waiting on you don't both blow the same bubble. Only when every sprite for that state is taken does one repeat, and then it starts at a different point of the loop. Subagents (the Agent tool, forks, workflow agents) show up as smaller Clawds in their parent session's colour and leave when they hand their result back.
 
-A Claudios appears on the first event its session sends, so sessions already running when you launch the app get one too. It leaves on `SessionEnd`, or after 45 minutes of silence (10 for subagents), since a closed terminal never says goodbye. When nothing is live, a single sleeping Clawd keeps the stage company.
+A Clawd appears on the first event its session sends, so sessions already running when you launch the app get one too. It leaves on `SessionEnd`, or after 45 minutes of silence (10 for subagents), since a closed terminal never says goodbye. When nothing is live, a single sleeping Clawd keeps the stage company.
 
 ### Tap to jump
 
@@ -171,7 +174,7 @@ Claudios finds the session's `claude` process by its session id (Claude Code rec
 
 | App | Lands on | How |
 |---|---|---|
-| Orca | The session's worktree, tab and pane | Orca puts a terminal handle in each terminal's environment; Claudios passes it to `orca terminal switch`. Needs the `orca` CLI, which ships inside Orca.app. |
+| Orca | The session's worktree, tab and pane, or its chat | Orca puts a terminal handle in each terminal's environment; Claudios passes it to `orca terminal switch`. Orca chats carry their Orca session id instead, and Claudios asks Orca's runtime to show that chat. Needs Orca.app, which ships the CLI and runtime client. |
 | Terminal, iTerm2 | The session's window and tab (and split, in iTerm2) | AppleScript picks the tab whose tty is the session's. The first time, macOS asks whether Claudios may control the app. If you say no, Claudios just brings the app forward; to change your mind later, go to System Settings › Privacy & Security › Automation. |
 | Anything else | The app | Brings the app forward. Which window or tab you land on is up to the app. |
 
@@ -209,7 +212,7 @@ Any Mac can also have its Clawds walk along the bottom of the screen, next to th
 - **Along the Dock:** Clawds walk the full width of the screen, standing on top of the Dock. When the Dock autohides or sits on the left or right, they walk on the bottom edge of the screen.
 - **Beside the Dock:** Clawds stay in the empty space left and right of a bottom Dock and never cover its icons. **Side** keeps them to just the left or the right. With no Dock at the bottom, they walk the bottom edge, or the chosen half of it.
 
-They are the same Clawds as on the Touch Bar: one per session, smaller ones for subagents, same colours and states, and a single sleeping Clawd when nothing is live. Sleeping Clawds stay put. Click a Clawd to jump to its session's terminal; clicks anywhere else go straight through to whatever is underneath. Drag a Clawd to pick it up and let go to throw it: it bounces off the floor and the screen's edges, then walks back to its spot. Clawds hide while an app is full screen.
+They are the same Clawds as on the Touch Bar: one per session, smaller ones for subagents, same colours and states, and a single sleeping Clawd when nothing is live. Everyone walks, all the time; sleeping Clawds sleepwalk, slowly. Rest the pointer on a Clawd to see what its session has spent so far and how many tokens it used. Click a Clawd to jump to its session's terminal; clicks anywhere else go straight through to whatever is underneath. Drag a Clawd to pick it up and let go to throw it: it bounces off the floor and the screen's edges, then walks back to its spot. Clawds hide while an app is full screen.
 
 Claudios can't read the Dock's exact width without Accessibility access, so Beside the Dock estimates it from your Dock settings and errs on the wide side. More in [docs/desktop-pet.md](docs/desktop-pet.md).
 
@@ -231,7 +234,7 @@ An outfit keeps its own colours whatever colour the session's Clawd is, and foll
 
 ### Playful Clawds
 
-Two Clawds that are idle or waiting for you and walk into each other stop for a high-five, jump together, then head off the way they came. Each one waits 30 seconds before the next. Busy Clawds (thinking, working, asking, error) walk past each other, so you can always read what a session is doing. This works on the Touch Bar and the desktop pet. Turn it off in **Settings › Appearance › Playful Clawds**.
+Two Clawds that are idle or waiting for you and walk into each other stop for a high-five, jump together, then head off the way they came. Each one waits 30 seconds before the next. Busy Clawds (thinking, working, asking, error) turn back instead, so you can always read what a session is doing. Clawds never walk through each other, and a new Clawd appears in the widest gap. Now and then a free Clawd (idle or waiting for you) shows off on his own: a pirouette, a big hop, the zoomies (a couple of seconds at three times the speed), a ride on a skateboard, or a little dance. Sometimes he brings out a ball, and every free Clawd on that side chases it and kicks it around for 25 seconds; kick it hard into the end of the lane and it's a goal, with confetti for the scorer. This works on the Touch Bar and the desktop pet. Turn it off in **Settings › Appearance › Playful Clawds**.
 
 On the desktop you can also pick a Clawd up and throw it (see [Desktop pet](#desktop-pet)). The session's state still updates while Clawd is in the air and shows when he lands. More in [docs/playful-clawds.md](docs/playful-clawds.md).
 

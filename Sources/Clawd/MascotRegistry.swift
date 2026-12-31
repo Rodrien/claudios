@@ -68,6 +68,7 @@ final class MascotRegistry {
     private var entries: [Key: Entry] = [:]
     private var colorSlots: [String: Int] = [:]   // session id → slot
     private var sessionCwds: [String: String] = [:]  // session id → latest cwd
+    private var sessionTranscripts: [String: String] = [:]  // session id → transcript path
     private var placeholderShown = false
     private var sweepTimer: DispatchSourceTimer?
 
@@ -158,6 +159,11 @@ final class MascotRegistry {
            context.agentId == nil || sessionCwds[context.sessionId] == nil {
             sessionCwds[context.sessionId] = cwd
         }
+        // A subagent's events may name its own transcript; keep the session's.
+        if let path = context.transcriptPath, !path.isEmpty,
+           context.agentId == nil || sessionTranscripts[context.sessionId] == nil {
+            sessionTranscripts[context.sessionId] = path
+        }
 
         let entry = entries[key] ?? addEntry(for: key)
         entry.lastEvent = now()
@@ -171,6 +177,26 @@ final class MascotRegistry {
         default: finished = false
         }
         if finished { scheduleFarewell(key) }
+    }
+
+    /// Where to read a mascot's token usage from, and what to call it.
+    struct UsageSource: Equatable {
+        /// The session's transcript.
+        let transcript: URL
+        /// Set for a subagent: just its own usage.
+        let agentId: String?
+        /// The session's project folder name.
+        let title: String
+    }
+
+    /// The usage source for a mascot (a session, or one of its subagents);
+    /// nil for the placeholder or a session whose transcript isn't known yet.
+    func usageSource(forMascot id: String) -> UsageSource? {
+        guard let key = entries.keys.first(where: { $0.id == id }),
+              let path = sessionTranscripts[key.session] else { return nil }
+        let folder = sessionCwds[key.session].map { ($0 as NSString).lastPathComponent } ?? "Claude Code"
+        return UsageSource(transcript: URL(fileURLWithPath: path), agentId: key.agent,
+                           title: key.agent == nil ? folder : "Subagent of \(folder)")
     }
 
     /// Session to jump to when a mascot (or its menu row) is tapped. A tapped
@@ -255,6 +281,7 @@ final class MascotRegistry {
         if !entries.keys.contains(where: { $0.session == key.session }) {
             colorSlots[key.session] = nil
             sessionCwds[key.session] = nil
+            sessionTranscripts[key.session] = nil
         }
         showPlaceholderIfEmpty()
         onChange?()

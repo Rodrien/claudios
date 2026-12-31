@@ -94,11 +94,214 @@ final class MascotTroupePlayTests: XCTestCase {
         subagentScale: 0.75, speeds: 1...1, restingStates: [.sleeping])
     private var now: TimeInterval = 100
     private var playful = true
+    private var nextTrick: MascotPlay.Trick = .spin
 
     private func troupe(lanes: [ClosedRange<CGFloat>] = [8...1432]) -> MascotTroupe {
         MascotTroupe(view: NSView(frame: NSRect(x: 0, y: 0, width: 1440, height: 800)),
                      metrics: metrics, lanes: lanes,
-                     playful: { [unowned self] in self.playful }, clock: { [unowned self] in self.now })
+                     playful: { [unowned self] in self.playful }, clock: { [unowned self] in self.now },
+                     pickTrick: { [unowned self] in self.nextTrick })
+    }
+
+    // MARK: - Pace, gait and tricks
+
+    func testPace_slowAsleep_hurriedWhenAsking() {
+        XCTAssertTrue(ClawdState.allCases.allSatisfy { MascotPlay.pace(for: $0) > 0 }, "everyone walks")
+        XCTAssertLessThan(MascotPlay.pace(for: .sleeping), MascotPlay.pace(for: .thinking))
+        XCTAssertLessThan(MascotPlay.pace(for: .thinking), MascotPlay.pace(for: .idle))
+        XCTAssertLessThan(MascotPlay.pace(for: .idle), MascotPlay.pace(for: .asking))
+    }
+
+    func testTick_walksAtTheStatesPace() {
+        let t = troupe()
+        t.add(id: "a", colorSlot: 0, isSubagent: false)
+        t.set(state: .asking, tool: nil, id: "a")
+        let a = t.mascots["a"]!
+        a.x = 600; a.direction = 1
+        t.tick()
+        XCTAssertEqual(a.x - 600, MascotPlay.pace(for: .asking), accuracy: 0.001)
+        t.set(state: .thinking, tool: nil, id: "a")
+        a.x = 600
+        t.tick()
+        XCTAssertEqual(a.x - 600, MascotPlay.pace(for: .thinking), accuracy: 0.001)
+    }
+
+    func testDesktopPet_sleepersSleepwalk() {
+        let metrics = DesktopPetController.metrics(for: .medium)
+        XCTAssertTrue(metrics.restingStates.isEmpty)
+        let t = MascotTroupe(view: NSView(frame: NSRect(x: 0, y: 0, width: 1440, height: 96)), metrics: metrics,
+                             lanes: [8...1432], playful: { false })
+        t.add(id: "a", colorSlot: 0, isSubagent: false)
+        t.set(state: .sleeping, tool: nil, id: "a")
+        let x = t.mascots["a"]!.x
+        t.tick()
+        XCTAssertNotEqual(t.mascots["a"]!.x, x)
+    }
+
+    func testGait_bouncesWhileWalking_notAsleepOrPlaying() {
+        let t = troupe()
+        pair(t, gap: 300)
+        let a = t.mascots["a"]!
+        XCTAssertNotNil(a.view.layer?.animation(forKey: MascotPlay.gaitKey))
+        XCTAssertEqual(a.gaitPace ?? 0, MascotPlay.pace(for: .idle), accuracy: 0.001)
+        t.set(state: .asking, tool: nil, id: "a")
+        XCTAssertEqual(a.gaitPace ?? 0, MascotPlay.pace(for: .asking), accuracy: 0.001, "quicker steps")
+        t.set(state: .sleeping, tool: nil, id: "a")
+        XCTAssertNil(a.view.layer?.animation(forKey: MascotPlay.gaitKey), "resting here, and the sleepwalker shuffles itself")
+        t.set(state: .idle, tool: nil, id: "a")
+        t.beginHold(id: "a")
+        XCTAssertNil(a.gaitPace, "no steps in the air")
+    }
+
+    func testTricks_comeWhenDue_onlyWhenFreeAndPlayful() {
+        let t = troupe()
+        t.add(id: "a", colorSlot: 0, isSubagent: false)
+        let a = t.mascots["a"]!
+        XCTAssertGreaterThan(a.nextTrick, now, "not straight away")
+        a.nextTrick = now
+        t.set(state: .working, tool: nil, id: "a")
+        t.tick()
+        XCTAssertNil(a.view.layer?.animation(forKey: MascotPlay.trickKey), "busy Clawds don't show off")
+
+        t.set(state: .idle, tool: nil, id: "a")
+        playful = false
+        t.tick()
+        XCTAssertNil(a.view.layer?.animation(forKey: MascotPlay.trickKey), "off with Playful Clawds")
+
+        playful = true
+        nextTrick = .spin
+        t.tick()
+        XCTAssertNotNil(a.view.layer?.animation(forKey: MascotPlay.trickKey))
+        XCTAssertGreaterThanOrEqual(a.nextTrick, now + MascotPlay.trickInterval.lowerBound)
+    }
+
+    func testZoomies_runFasterForAWhile() {
+        let t = troupe()
+        t.add(id: "a", colorSlot: 0, isSubagent: false)
+        let a = t.mascots["a"]!
+        a.x = 600; a.direction = 1
+        t.perform(.zoomies, a, now: now)
+        t.tick()
+        XCTAssertEqual(a.x - 600, MascotPlay.zoomiesBoost, accuracy: 0.001)
+        XCTAssertEqual(a.gaitPace ?? 0, MascotPlay.zoomiesBoost, accuracy: 0.001)
+        now += MascotPlay.zoomiesDuration
+        a.x = 600
+        t.tick()
+        XCTAssertEqual(a.x - 600, 1, accuracy: 0.001, "back to strolling")
+        XCTAssertEqual(a.boostUntil, 0)
+    }
+
+    // MARK: - Skateboard, dance, football
+
+    func testSkateboard_ridesFastWithoutSteps_untilItsOverOrTheSessionMovesOn() {
+        let t = troupe()
+        t.add(id: "a", colorSlot: 0, isSubagent: false)
+        let a = t.mascots["a"]!
+        a.x = 600; a.direction = 1
+        t.perform(.skateboard, a, now: now)
+        XCTAssertEqual(a.activity, .riding(until: now + MascotPlay.skateDuration))
+        XCTAssertNil(a.gaitPace, "rolls, no steps")
+        t.tick()
+        XCTAssertEqual(a.x - 600, MascotPlay.skateBoost, accuracy: 0.001)
+        now += MascotPlay.skateDuration
+        t.tick()
+        XCTAssertEqual(a.activity, .none)
+        XCTAssertNotNil(a.gaitPace)
+
+        t.perform(.skateboard, a, now: now)
+        t.set(state: .working, tool: nil, id: "a")
+        XCTAssertEqual(a.activity, .none, "the session needs showing")
+    }
+
+    func testDance_standsStillForAWhile() {
+        let t = troupe()
+        t.add(id: "a", colorSlot: 0, isSubagent: false)
+        let a = t.mascots["a"]!
+        t.perform(.dance, a, now: now)
+        let x = a.x
+        t.tick()
+        XCTAssertEqual(a.x, x)
+        XCTAssertNil(a.gaitPace)
+        now += MascotPlay.danceDuration
+        t.tick()
+        XCTAssertEqual(a.activity, .none)
+    }
+
+    func testBall_rollsSlowsBouncesAndScores() {
+        var ball = MascotPlay.Ball(x: 100, vx: 2)
+        ball = MascotPlay.roll(ball, range: 0...1000, scale: 1).ball
+        XCTAssertEqual(ball.x, 102)
+        XCTAssertLessThan(ball.vx, 2, "friction")
+        for _ in 0..<2000 { ball = MascotPlay.roll(ball, range: 0...1000, scale: 1).ball }
+        XCTAssertEqual(ball.vx, 0, "comes to rest")
+
+        let soft = MascotPlay.roll(MascotPlay.Ball(x: 999, vx: 2), range: 0...1000, scale: 1)
+        XCTAssertFalse(soft.goal)
+        XCTAssertEqual(soft.ball.x, 1000)
+        XCTAssertLessThan(soft.ball.vx, 0, "bounces back")
+        let hard = MascotPlay.roll(MascotPlay.Ball(x: 1, vx: -4), range: 0...1000, scale: 1)
+        XCTAssertTrue(hard.goal)
+        XCTAssertGreaterThan(hard.ball.vx, 0)
+
+        var lob = MascotPlay.kick(MascotPlay.Ball(x: 500), direction: -1, power: 1, scale: 1)
+        XCTAssertEqual(lob.vx, -5)
+        XCTAssertGreaterThan(lob.vy, 0)
+        var peak: CGFloat = 0
+        for _ in 0..<200 { lob = MascotPlay.roll(lob, range: 0...1000, scale: 1).ball; peak = max(peak, lob.y) }
+        XCTAssertGreaterThan(peak, 0, "in the air for a bit")
+        XCTAssertEqual(lob.y, 0, "and back down")
+        XCTAssertEqual(lob.vy, 0)
+        XCTAssertNotNil(MascotPlay.ballImage())
+    }
+
+    func testFootball_freeClawdsChaseAndKick_aGoalIsCelebrated_fullTimeEndsIt() throws {
+        let t = troupe()
+        t.add(id: "a", colorSlot: 0, isSubagent: false)
+        t.add(id: "busy", colorSlot: 1, isSubagent: false)
+        t.set(state: .working, tool: nil, id: "busy")
+        let a = t.mascots["a"]!, busy = t.mascots["busy"]!
+        a.x = 600; a.direction = 1
+        busy.x = 1200; busy.direction = 1
+        t.perform(.soccer, a, now: now)
+        let game = try XCTUnwrap(t.game)
+        XCTAssertFalse(t.startGame(by: a, now: now), "one ball at a time")
+
+        game.ball = MascotPlay.Ball(x: 400)
+        t.tick()
+        XCTAssertEqual(a.direction, -1, "runs after the ball")
+        XCTAssertEqual(busy.direction, 1, "busy Clawds don't play")
+
+        game.ball = MascotPlay.Ball(x: a.x + a.size.width / 2 + 5)
+        t.tick()
+        XCTAssertGreaterThan(game.ball.vx, 0, "kicked away from him")
+        XCTAssertEqual(game.lastKicker, "a")
+
+        game.ball = MascotPlay.Ball(x: 1432 - 6, vx: 10)
+        game.lastKicker = "a"
+        a.nextKick = now + 100
+        t.tick()
+        XCTAssertEqual(a.activity, .celebrating(until: now + MascotPlay.celebrationDuration), "goal!")
+
+        now += MascotPlay.gameDuration
+        t.tick()
+        XCTAssertNil(t.game, "full time")
+
+        t.perform(.soccer, a, now: now)
+        playful = false
+        t.tick()
+        XCTAssertNil(t.game, "Playful Clawds off puts the ball away")
+    }
+
+    func testJump_landsWhereItStarted() {
+        let layer = CALayer()
+        layer.bounds = CGRect(x: 0, y: 0, width: 40, height: 30)
+        let jump = MascotPlay.jump(for: layer, height: 5) as! CAKeyframeAnimation
+        let values = (jump.values as! [NSValue]).map(\.caTransform3DValue)
+        XCTAssertTrue(CATransform3DIsIdentity(values.first!))
+        XCTAssertTrue(CATransform3DIsIdentity(values.last!))
+        XCTAssertEqual(values[3].m42, 5, accuracy: 0.001, "top of the hop")
+        let spin = MascotPlay.spin(for: layer) as! CAKeyframeAnimation
+        XCTAssertEqual((spin.values as! [NSValue])[2].caTransform3DValue.m11, -1, accuracy: 0.001, "mirrored halfway")
     }
 
     /// Two Clawds in one lane, `gap` apart centre to centre, walking towards each other.

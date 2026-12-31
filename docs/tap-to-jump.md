@@ -5,7 +5,7 @@ tags: [feature, touch-bar, menu-bar, orca]
 
 # Tap to jump
 
-Tapping a Clawd takes you to the terminal running its Claude Code session. In Orca you land on the session's own pane, and in Terminal or iTerm2 on its tab. In any other app, the app comes to the front.
+Tapping a Clawd takes you to the terminal running its Claude Code session. In Orca you land on the session's own pane or chat, and in Terminal or iTerm2 on its tab. In any other app, the app comes to the front.
 
 Back to [the index](README.md).
 
@@ -23,7 +23,7 @@ If no session matches, nothing happens.
 
 | App hosting the session | Lands on | Needs |
 |---|---|---|
-| **Orca** | The session's worktree, tab and split pane, with the Orca window brought forward | The `orca` CLI, which ships inside Orca.app. Nothing to set up. |
+| **Orca** | The session's worktree, tab and split pane, or its chat, with the Orca window brought forward | The `orca` CLI and runtime client, which ship inside Orca.app. Nothing to set up. |
 | **Terminal** | The session's window and tab, un-minimised and in front | Automation permission (asked once, see [Permissions](#permissions)) |
 | **iTerm2** | The session's window, tab and split | Automation permission (asked once) |
 | Ghostty, VS Code, Cursor, Warp, anything else | The app. Which window or tab is in front is up to the app. | Nothing |
@@ -47,6 +47,8 @@ flowchart TD
     sw -- ok --> raise1[Bring Orca forward]
     sw -- stale handle --> list["orca terminal list: find the pane<br/>by ORCA_PANE_KEY, switch to it"]
     list --> raise1
+    orca -- "no handle, but ORCA_AGENT_SESSION_ID" --> chat["Orca runtime: agentSession.reveal"]
+    chat -- ok --> raise1
     orca -- no --> raise2[Bring the app forward]
     raise2 --> tab{"Terminal or iTerm2?"}
     tab -- yes --> as[AppleScript: select the tab<br/>whose tty matches the process]
@@ -84,6 +86,8 @@ Details that matter:
 - **Only trusted inside Orca.** Anything started from an Orca terminal inherits these variables, a tmux server for example. Claudios only uses them when the hosting app really is Orca (`com.stablyai.orca`).
 - **Switch, then raise.** `orca terminal switch` selects the pane but doesn't bring the window forward, so Claudios activates Orca right after. The window comes up already showing the pane.
 
+**Orca chats.** A chat agent has no terminal. Its `claude` runs under a background provider, with `ORCA_AGENT_SESSION_ID` (the chat's Orca session id, as `orca agent list` prints it) in its environment instead of a terminal handle. The CLI has no command to show a chat, so Claudios calls the runtime method Orca's own session links use, `agentSession.reveal`, through the runtime client the CLI ships with (`Contents/Resources/app.asar.unpacked/out/cli/runtime/client.js`). It runs a few lines of JavaScript with Orca's bundled Node (the "Orca Agents" helper, or Orca's Electron binary in Node mode), passing the client's path and the session id as arguments, with the same minimal environment and 3-second timeout as the CLI. The session id must look like a UUID before it's passed on. This leans on an Orca internal rather than a documented command, so a future Orca could break it; Clawd then just brings Orca forward.
+
 The Orca code is in `Sources/Clawd/OrcaFocuser.swift`.
 
 **Terminal and iTerm2.** Claudios brings the app forward first, then runs a short AppleScript through `/usr/bin/osascript`. The script finds the tab (in iTerm2, the split session) whose `tty` is the `claude` process's controlling terminal, such as `/dev/ttys004`, and selects it. The tty is checked to look like `/dev/tty…` before it's put into the script. The code is in `Sources/Clawd/TerminalTabFocuser.swift`.
@@ -114,7 +118,7 @@ tccutil reset AppleEvents dev.bhavya.clawd-touchbar
 
 - **tmux and screen.** A session inside `tmux` or `screen` has the tmux or screen server as its parent, not a terminal app, so tapping it does nothing.
 - **Same directory, no session file.** If Claude Code doesn't write `~/.claude/sessions/` (older versions), two sessions in the same directory can't be told apart, and you get whichever is found first.
-- **Orca chat agents.** Orca agents that run as chats rather than terminal panes have no terminal handle, so tapping them only brings Orca forward.
+- **Orca chat agents** are shown through an Orca internal (see [Orca chats](#3-narrow-it-down-to-the-pane-or-tab)). If a future Orca changes it, tapping them only brings Orca forward.
 - **Other apps** come forward on whatever window they choose.
 
 ## Troubleshooting
@@ -130,6 +134,7 @@ Then tap. You'll see one of:
 | Log line | Meaning |
 |---|---|
 | `focus Orca terminal term_… for /path` | The Orca pane was selected. |
+| `focus Orca chat <id> for /path` | The Orca chat was shown. |
 | `focus Terminal tab /dev/ttys004 for /path` | The Terminal or iTerm2 tab was selected. |
 | `focus Orca for /path` | Orca came forward, but the pane switch didn't work. See below. |
 | `focus nothing (no terminal app found) for /path` | No hosting app found: a tmux or screen session, or the process has exited. |

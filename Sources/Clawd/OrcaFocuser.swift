@@ -9,11 +9,18 @@ import AppKit
 /// caller still activates Orca. If the handle has gone stale (Orca re-issued
 /// handles, e.g. after a restart), the pane is looked up by key in
 /// `orca terminal list`.
+///
+/// Orca chats have no terminal: their `claude` runs under a background
+/// provider with `ORCA_AGENT_SESSION_ID` (the chat's Orca session id) in its
+/// environment instead. The CLI has no command to show a chat, so Clawd asks
+/// Orca's runtime directly (`agentSession.reveal`, what Orca's own session
+/// links use) through the runtime client that ships with the CLI.
 enum OrcaFocuser {
 
     static let bundleIdentifier = "com.stablyai.orca"
     static let handleKey = "ORCA_TERMINAL_HANDLE"
     static let paneKey = "ORCA_PANE_KEY"
+    static let chatSessionKey = "ORCA_AGENT_SESSION_ID"
     /// The CLI talks to a local runtime and answers in ~0.2 s; don't let a
     /// wedged one hold up the tap.
     static let timeout: TimeInterval = 3
@@ -22,10 +29,12 @@ enum OrcaFocuser {
     /// worth undoing, when the session isn't an Orca terminal or the CLI is
     /// missing or fails; the caller then just raises the app.
     static func reveal(environment env: [String: String], app: NSRunningApplication?) -> Bool {
-        guard let handle = env[handleKey], !handle.isEmpty else { return false }
         // The variables are inherited by anything started from an Orca
         // terminal (e.g. a tmux server); only trust them if Orca is the host.
         if let id = app?.bundleIdentifier, id != Self.bundleIdentifier { return false }
+        guard let handle = env[handleKey], !handle.isEmpty else {
+            return revealChat(environment: env, appBundle: app?.bundleURL)
+        }
         guard let cli = cliPath(environment: env, appBundle: app?.bundleURL) else { return false }
         let cliEnv = childEnvironment(env)
 
@@ -42,7 +51,72 @@ enum OrcaFocuser {
         return orca(["terminal", "switch", "--terminal", fresh]) != nil
     }
 
+    /// Shows the Orca chat whose `claude` process has `env`. Same contract as
+    /// `reveal`: false, with nothing to undo, when it isn't a chat or the
+    /// runtime can't be reached.
+    static func revealChat(environment env: [String: String], appBundle: URL?) -> Bool {
+        guard let session = env[chatSessionKey], isSessionId(session),
+              let runner = chatRunner(appBundle: appBundle) else { return false }
+        var cliEnv = childEnvironment(env)
+        cliEnv.merge(runner.environment) { $1 }
+        guard let result = SessionFocuser.run(runner.executable, ["-e", revealChatScript, runner.client, session],
+                                              environment: cliEnv, timeout: timeout),
+              result.status == 0 else { return false }
+        return isChatRevealed(result.output)
+    }
+
     // MARK: - Pure helpers (tested)
+
+    /// Asks the runtime to show a chat, printing its JSON reply. Arguments
+    /// come last on the command line (the runtime client's path, then the
+    /// session id), so nothing is spliced into the source.
+    static let revealChatScript = """
+        const [client, sessionId] = process.argv.slice(-2);
+        const { RuntimeClient } = require(client);
+        new RuntimeClient(undefined, 3000, null, null).call('agentSession.reveal', { sessionId }).then(
+          (r) => { process.stdout.write(JSON.stringify(r)); process.exit(0); },
+          (e) => { process.stdout.write(JSON.stringify({ ok: false, error: { code: String((e && e.code) || e) } })); process.exit(1); });
+        """
+
+    /// How to run `revealChatScript` with Orca's own runtime client: Orca's
+    /// bundled Node (the "Orca Agents" helper), else its Electron binary in
+    /// Node mode. Looks in the hosting app, then the standard installs.
+    static func chatRunner(appBundle: URL?, home: String = NSHomeDirectory(),
+                           exists: (String) -> Bool = { FileManager.default.isExecutableFile(atPath: $0) },
+                           fileExists: (String) -> Bool = { FileManager.default.fileExists(atPath: $0) })
+        -> (executable: String, client: String, environment: [String: String])? {
+        var bundles: [String] = []
+        if let appBundle { bundles.append(appBundle.path) }
+        bundles += ["/Applications/Orca.app", (home as NSString).appendingPathComponent("Applications/Orca.app")]
+        var seen = Set<String>()
+        for bundle in bundles where seen.insert(bundle).inserted {
+            let contents = (bundle as NSString).appendingPathComponent("Contents")
+            let client = (contents as NSString).appendingPathComponent(
+                "Resources/app.asar.unpacked/out/cli/runtime/client.js")
+            guard fileExists(client) else { continue }
+            let node = (contents as NSString).appendingPathComponent("Helpers/Orca Agents.app/Contents/MacOS/Orca Agents")
+            if exists(node) { return (node, client, [:]) }
+            let electron = (contents as NSString).appendingPathComponent("MacOS/Orca")
+            if exists(electron) { return (electron, client, ["ELECTRON_RUN_AS_NODE": "1"]) }
+        }
+        return nil
+    }
+
+    /// Orca session ids are UUIDs; anything else isn't passed on.
+    static func isSessionId(_ value: String) -> Bool {
+        !value.isEmpty && value.count <= 64
+            && value.unicodeScalars.allSatisfy { CharacterSet.alphanumerics.contains($0) || $0 == "-" }
+            && value.allSatisfy(\.isASCII)
+    }
+
+    /// The runtime wraps the method's own reply: both must be ok
+    /// (`{"ok": true, "result": {"ok": true, "sessionId": …}}`).
+    static func isChatRevealed(_ output: Data) -> Bool {
+        guard isSuccess(output),
+              let object = try? JSONSerialization.jsonObject(with: output) as? [String: Any],
+              let result = object["result"] as? [String: Any] else { return false }
+        return result["ok"] as? Bool == true
+    }
 
     /// Where the `orca` CLI might be, best first: the bin dir the session's
     /// own Orca advertises, the usual symlinks (not on a launchd app's PATH),

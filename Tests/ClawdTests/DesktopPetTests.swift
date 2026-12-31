@@ -405,6 +405,66 @@ final class MascotTroupeTests: XCTestCase {
         }
     }
 
+    func testAdd_placesNewcomersInTheWidestGap() {
+        let t = troupe(lanes: [8...1432])
+        for i in 0..<4 { t.add(id: "\(i)", colorSlot: i, isSubagent: false) }
+        let xs = t.mascots.values.map(\.x).sorted()
+        for (a, b) in zip(xs, xs.dropFirst()) {
+            XCTAssertGreaterThanOrEqual(b - a, 72, "nobody arrives on top of someone")
+        }
+    }
+
+    func testKeepApart_walkersTurnBack_sleepersStepAside() {
+        func body(_ x: CGFloat, _ direction: CGFloat, walks: Bool = true, still: Bool = false) -> MascotWalk.Body {
+            MascotWalk.Body(x: x, width: 36, direction: direction, reach: 22, walks: walks,
+                            standsStill: still, bounds: 0...500)
+        }
+        var heads = [body(100, 1), body(130, -1)]
+        MascotWalk.keepApart(&heads, push: 1)
+        XCTAssertEqual(heads.map(\.direction), [-1, 1], "turned back from each other")
+        XCTAssertEqual(heads.map(\.x), [100, 130], "walkers aren't pushed")
+
+        var leaving = [body(100, -1), body(130, 1)]
+        MascotWalk.keepApart(&leaving, push: 1)
+        XCTAssertEqual(leaving.map(\.direction), [-1, 1])
+
+        var far = [body(100, 1), body(200, -1)]
+        MascotWalk.keepApart(&far, push: 1)
+        XCTAssertEqual(far.map(\.direction), [1, -1], "out of reach: untouched")
+
+        var asleep = [body(105, 1, walks: false, still: true), body(100, 1, walks: false, still: true)]
+        XCTAssertEqual(MascotWalk.keepApart(&asleep, push: 1), [0, 1])
+        XCTAssertEqual(asleep.map(\.x), [106, 99], "each steps away from the other")
+
+        var cornered = [body(0, 1, walks: false, still: true), body(5, 1, walks: false, still: true)]
+        XCTAssertEqual(MascotWalk.keepApart(&cornered, push: 1), [1], "no room past the lane end")
+        XCTAssertEqual(cornered.map(\.x), [0, 6])
+    }
+
+    func testRoomiestSpot_endsAndMiddles() {
+        XCTAssertNil(MascotWalk.roomiestSpot(in: 0...1000, others: []))
+        XCTAssertEqual(MascotWalk.roomiestSpot(in: 0...1000, others: [100]), 1000)
+        XCTAssertEqual(MascotWalk.roomiestSpot(in: 0...1000, others: [900]), 0)
+        XCTAssertEqual(MascotWalk.roomiestSpot(in: 0...1000, others: [0, 1000]), 500)
+        XCTAssertEqual(MascotWalk.roomiestSpot(in: 0...1000, others: [0, 200, 1000]), 600)
+    }
+
+    func testTick_sleepersPiledUpSpreadOut_andAwakeOnesDontOverlap() {
+        // No play: a high-five lasts 1.6 s of real time, longer than this
+        // test, and two Clawds high-fiving across a sleeper would pin him.
+        let t = MascotTroupe(view: NSView(frame: NSRect(x: 0, y: 0, width: 1440, height: 176)), metrics: metrics,
+                             lanes: [8...1432], playful: { false })
+        for i in 0..<5 { t.add(id: "\(i)", colorSlot: i, isSubagent: false) }
+        for id in ["0", "1", "2"] { t.set(state: .sleeping, tool: nil, id: id) }
+        for (i, m) in t.mascots.values.enumerated() { m.x = 600 + CGFloat(i) * 3 }
+        for _ in 0..<3000 { t.tick() }
+        let centres = t.mascots.values.map { $0.x + $0.size.width / 2 }.sorted()
+        for (a, b) in zip(centres, centres.dropFirst()) {
+            XCTAssertGreaterThan(b - a, 72, "boxes no longer overlap")
+        }
+        XCTAssertTrue(t.mascots.values.allSatisfy { !$0.crowded })
+    }
+
     func testHitBoxes_followTheMascots() {
         let t = troupe(lanes: [8...1432])
         t.add(id: "a", colorSlot: 0, isSubagent: false)

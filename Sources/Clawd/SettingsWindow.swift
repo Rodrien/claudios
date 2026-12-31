@@ -407,8 +407,8 @@ final class AppearancePane: SettingsPane {
 
     static func playfulCaption(enabled: Bool) -> String {
         enabled
-            ? "Two idle Clawds that bump into each other stop for a high-five. Busy ones walk on by."
-            : "Clawds walk past each other without stopping."
+            ? "Idle Clawds high-five when they meet, and show off now and then. Busy ones turn back."
+            : "Clawds that bump into each other turn back without stopping."
     }
 
     override func refresh() {

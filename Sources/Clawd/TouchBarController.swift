@@ -35,8 +35,6 @@ final class TouchBarController: MascotStage {
         tickInterval: 0.03
     )
 
-    /// Colour slot tints; see `MascotTroupe.hueAngles`.
-    static let hueAngles = MascotTroupe.hueAngles
 
     private var container: NSView?
     private var troupe: MascotTroupe?
