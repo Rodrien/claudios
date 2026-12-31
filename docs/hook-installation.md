@@ -50,7 +50,7 @@ Installs from before these flags show as **outdated on all 14 events**. One clic
 
 ## Plugin or settings.json, not both
 
-Clawd also ships as a Claude Code plugin (`clawd@clawd-touchbar`) with the same hooks. Claude Code merges identical hooks across settings files, but runs a plugin's hooks separately. With both, every event is sent twice.
+Clawd also ships as a Claude Code plugin (`clawd@claudios`) with the same hooks. Claude Code merges identical hooks across settings files, but runs a plugin's hooks separately. With both, every event is sent twice.
 
 The setup window reads `enabledPlugins` in `~/.claude/settings.json`. If the plugin is enabled, it says the settings hooks aren't needed, asks before installing them, and suggests **Remove Hooks** if they're already there. Clawd also drops an identical event that arrives within two seconds, so a double install doesn't break anything. Still, pick one.
 

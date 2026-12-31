@@ -25,20 +25,20 @@ The plugin contains only the hooks. You still need the Clawd app installed and r
 In a Claude Code session:
 
 ```text
-/plugin marketplace add Rodrien/clawd-touchbar
-/plugin install clawd@clawd-touchbar
+/plugin marketplace add Rodrien/claudios
+/plugin install clawd@claudios
 ```
 
-The first command registers this repository as a marketplace named `clawd-touchbar`. The second installs the `clawd` plugin from it, at user scope, so it applies to every project on this Mac.
+The first command registers this repository as a marketplace named `claudios`. The second installs the `clawd` plugin from it, at user scope, so it applies to every project on this Mac.
 
 The same from your shell, without a session:
 
 ```bash
-claude plugin marketplace add Rodrien/clawd-touchbar
-claude plugin install clawd@clawd-touchbar
+claude plugin marketplace add Rodrien/claudios
+claude plugin install clawd@claudios
 ```
 
-On Claude Code 2.1.275 or later you can do both in one step: `/plugin install clawd --marketplace Rodrien/clawd-touchbar`.
+On Claude Code 2.1.275 or later you can do both in one step: `/plugin install clawd --marketplace Rodrien/claudios`.
 
 Sessions you start afterwards pick the hooks up. In a session that was already open, run `/reload-plugins`.
 
@@ -49,19 +49,32 @@ To confirm it worked, run `claude plugin details clawd`. The `Component inventor
 The plugin is versioned in `plugins/clawd/.claude-plugin/plugin.json`. Auto-update is off by default for third-party marketplaces, so update by hand:
 
 ```bash
-claude plugin marketplace update clawd-touchbar
-claude plugin update clawd@clawd-touchbar
+claude plugin marketplace update claudios
+claude plugin update clawd@claudios
 ```
 
-Or, in a session, open `/plugin`, go to **Marketplaces**, select `clawd-touchbar` and choose **Update marketplace**. The same menu has a toggle to turn auto-update on.
+Or, in a session, open `/plugin`, go to **Marketplaces**, select `claudios` and choose **Update marketplace**. The same menu has a toggle to turn auto-update on.
 
 The hooks rarely change, so you rarely need to do this. Updating the Clawd app does not require updating the plugin.
+
+## Moving from clawd-touchbar
+
+This project used to be called `clawd-touchbar`, and so did its marketplace. If `claude plugin list` shows `clawd@clawd-touchbar`, replace it:
+
+```bash
+claude plugin uninstall clawd@clawd-touchbar
+claude plugin marketplace remove clawd-touchbar
+claude plugin marketplace add Rodrien/claudios
+claude plugin install clawd@claudios
+```
+
+The Clawd app recognises the plugin under either name.
 
 ## Uninstall
 
 ```bash
-claude plugin uninstall clawd@clawd-touchbar
-claude plugin marketplace remove clawd-touchbar   # optional: forget the marketplace too
+claude plugin uninstall clawd@claudios
+claude plugin marketplace remove claudios   # optional: forget the marketplace too
 ```
 
 Removing the marketplace also uninstalls any plugin you installed from it. In a session, the **Installed** tab in `/plugin` has the same **Disable** and **Uninstall** actions. Disabling keeps the plugin installed but stops its hooks.
@@ -109,7 +122,7 @@ The command never prints anything, and Clawd's reply is always empty, so the hoo
 **Clawd doesn't react.** Check the pieces in order:
 
 1. Clawd is running and listening: `lsof -nP -iTCP:53777 -sTCP:LISTEN` should list `Clawd`.
-2. The plugin is installed and enabled: `claude plugin list` shows `clawd@clawd-touchbar` with `Status: ✔ enabled`.
+2. The plugin is installed and enabled: `claude plugin list` shows `clawd@claudios` with `Status: ✔ enabled`.
 3. The session has loaded it: run `/reload-plugins`, or start a new session.
 4. Clawd receives events: send one by hand. Clawd should play its wake-up animation.
    ```bash
@@ -121,7 +134,7 @@ The command never prints anything, and Clawd's reply is always empty, so the hoo
 
 **`/plugin marketplace add` fails to clone.** For `owner/repo` sources, Claude Code tries SSH first when your GitHub SSH key works. The repository is public, so HTTPS is enough: set `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` in your environment and try again.
 
-**Events arrive twice.** Run Clawd from a terminal to see its log: `/Applications/Clawd.app/Contents/MacOS/Clawd`. A line like `clawd-touchbar: dropped duplicate PreToolUse` means the hooks are installed twice. Remove one set, as described in [Use the plugin or settings.json, not both](#use-the-plugin-or-settingsjson-not-both). A third copy, from a different settings snippet or a second plugin, would also be dropped, since the filter compares bodies, not counts.
+**Events arrive twice.** Run Clawd from a terminal to see its log: `/Applications/Clawd.app/Contents/MacOS/Clawd`. A line like `claudios: dropped duplicate PreToolUse` means the hooks are installed twice. Remove one set, as described in [Use the plugin or settings.json, not both](#use-the-plugin-or-settingsjson-not-both). A third copy, from a different settings snippet or a second plugin, would also be dropped, since the filter compares bodies, not counts.
 
 **Claude Code seems slow while Clawd is stuck.** Each hook gives up after two seconds. If Clawd hangs, quit it from the menu bar or with `killall Clawd`. Once nothing listens on the port, the hooks fail at once.
 
@@ -132,7 +145,7 @@ The command never prints anything, and Clawd's reply is always empty, so the hoo
 The files:
 
 ```text
-.claude-plugin/marketplace.json        marketplace "clawd-touchbar", one entry
+.claude-plugin/marketplace.json        marketplace "claudios", one entry
 plugins/clawd/.claude-plugin/plugin.json   plugin "clawd", holds the version
 plugins/clawd/hooks/hooks.json         the 14 hooks
 ```
@@ -146,6 +159,6 @@ The plugin sits in `plugins/clawd/` rather than at the repository root so that i
   ```bash
   T=$(mktemp -d)
   HOME=$T CLAUDE_CONFIG_DIR=$T/.claude claude plugin marketplace add "$PWD"
-  HOME=$T CLAUDE_CONFIG_DIR=$T/.claude claude plugin install clawd@clawd-touchbar
+  HOME=$T CLAUDE_CONFIG_DIR=$T/.claude claude plugin install clawd@claudios
   HOME=$T CLAUDE_CONFIG_DIR=$T/.claude claude plugin details clawd
   ```

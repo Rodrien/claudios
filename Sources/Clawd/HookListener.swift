@@ -61,7 +61,7 @@ final class HookListener {
         guard bindResult == 0 else {
             let err = String(cString: strerror(errno))
             Darwin.close(sock)
-            fail("bind to 127.0.0.1:\(port) failed: \(err). Port may be in use — kill existing clawd-touchbar instance or restart Mac.")
+            fail("bind to 127.0.0.1:\(port) failed: \(err). Port may be in use — kill existing claudios instance or restart Mac.")
             return
         }
 
@@ -73,7 +73,7 @@ final class HookListener {
 
         serverSocket = sock
         FileHandle.standardOutput.write(Data(
-            "clawd-touchbar: hook listener ready on 127.0.0.1:\(port)\n".utf8
+            "claudios: hook listener ready on 127.0.0.1:\(port)\n".utf8
         ))
 
         let thread = Thread { [weak self] in self?.acceptLoop() }
@@ -102,7 +102,7 @@ final class HookListener {
             handleClient(socket: client)
             Darwin.close(client)
         }
-        FileHandle.standardOutput.write(Data("clawd-touchbar: hook listener stopped.\n".utf8))
+        FileHandle.standardOutput.write(Data("claudios: hook listener stopped.\n".utf8))
     }
 
     private func handleClient(socket client: Int32) {
@@ -127,7 +127,7 @@ final class HookListener {
 
     private func process(rawRequest data: Data) {
         guard let body = Self.extractHTTPBody(data) else {
-            FileHandle.standardError.write(Data("clawd-touchbar: malformed HTTP request — no body separator\n".utf8))
+            FileHandle.standardError.write(Data("claudios: malformed HTTP request — no body separator\n".utf8))
             return
         }
         do {
@@ -135,7 +135,7 @@ final class HookListener {
             let context = try HookContext.parse(json: body)
             if deduplicator.isDuplicate(body: body) {
                 FileHandle.standardOutput.write(Data(
-                    "clawd-touchbar: dropped duplicate \(event.name) (hooks installed twice? use the plugin or settings.json, not both)\n".utf8
+                    "claudios: dropped duplicate \(event.name) (hooks installed twice? use the plugin or settings.json, not both)\n".utf8
                 ))
                 return
             }
@@ -149,7 +149,7 @@ final class HookListener {
             }
         } catch {
             FileHandle.standardError.write(Data(
-                "clawd-touchbar: failed to parse hook event: \(error)\n".utf8
+                "claudios: failed to parse hook event: \(error)\n".utf8
             ))
         }
     }
@@ -167,7 +167,7 @@ final class HookListener {
     }()
 
     private func fail(_ message: String) {
-        FileHandle.standardError.write(Data("clawd-touchbar: \(message)\n".utf8))
+        FileHandle.standardError.write(Data("claudios: \(message)\n".utf8))
         DispatchQueue.main.async { NSApp?.terminate(nil) }
     }
 }

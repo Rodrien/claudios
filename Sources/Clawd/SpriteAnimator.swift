@@ -101,14 +101,14 @@ final class SpriteAnimator {
     func set(state: ClawdState, tool: String? = nil, animated: Bool = true) {
         guard let url = pickURL(state: state, tool: tool) else {
             FileHandle.standardError.write(Data(
-                "clawd-touchbar: no sprites in pool for state \(state.rawValue)\n".utf8
+                "claudios: no sprites in pool for state \(state.rawValue)\n".utf8
             ))
             return
         }
 
         guard let sprite = frameCache.frames(at: url, outfit: overlayView == nil ? nil : outfit()) else {
             FileHandle.standardError.write(Data(
-                "clawd-touchbar: could not decode sprite \(url.lastPathComponent)\n".utf8
+                "claudios: could not decode sprite \(url.lastPathComponent)\n".utf8
             ))
             return
         }
@@ -158,14 +158,14 @@ final class SpriteAnimator {
         // 1. Tool override (only meaningful during .working).
         if state == .working, let tool, let path = Self.toolSpriteOverrides[tool] {
             FileHandle.standardOutput.write(Data(
-                "clawd-touchbar: sprite -> \(path) (tool=\(tool))\n".utf8
+                "claudios: sprite -> \(path) (tool=\(tool))\n".utf8
             ))
             return bundledURL(forSpritePath: path)
         }
         // 2. State override (e.g., .awaiting points to an idle pool sprite).
         if let path = Self.stateSpriteOverrides[state] {
             FileHandle.standardOutput.write(Data(
-                "clawd-touchbar: sprite -> \(path) (state=\(state.rawValue) override)\n".utf8
+                "claudios: sprite -> \(path) (state=\(state.rawValue) override)\n".utf8
             ))
             return bundledURL(forSpritePath: path)
         }
@@ -175,7 +175,7 @@ final class SpriteAnimator {
         poolCursors[state] = (cursor + 1) % pool.count
         let picked = pool[cursor]
         FileHandle.standardOutput.write(Data(
-            "clawd-touchbar: sprite -> \(state.rawValue)/\(picked.lastPathComponent) (pool[\(cursor)/\(pool.count - 1)])\n".utf8
+            "claudios: sprite -> \(state.rawValue)/\(picked.lastPathComponent) (pool[\(cursor)/\(pool.count - 1)])\n".utf8
         ))
         return picked
     }
@@ -199,7 +199,7 @@ final class SpriteAnimator {
             let subdir = "sprites/\(state.rawValue)"
             guard let urls = bundle.urls(forResourcesWithExtension: "gif", subdirectory: subdir) else {
                 FileHandle.standardError.write(Data(
-                    "clawd-touchbar: missing bundle subdir \(subdir)\n".utf8
+                    "claudios: missing bundle subdir \(subdir)\n".utf8
                 ))
                 continue
             }
@@ -208,7 +208,7 @@ final class SpriteAnimator {
         let total = pools.values.map(\.count).reduce(0, +)
         let overrideCount = Self.stateSpriteOverrides.count
         FileHandle.standardOutput.write(Data(
-            "clawd-touchbar: loaded \(total) sprites across \(pools.count) state pools + \(overrideCount) override states\n".utf8
+            "claudios: loaded \(total) sprites across \(pools.count) state pools + \(overrideCount) override states\n".utf8
         ))
     }
 }

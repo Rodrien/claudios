@@ -29,7 +29,7 @@ enum NSTouchBarItemPrivate {
         let sel = NSSelectorFromString(selectorName)
         guard let method = class_getClassMethod(cls, sel) else {
             FileHandle.standardError.write(Data(
-                "clawd-touchbar: NSTouchBarItem.\(selectorName) not found via Obj-C runtime\n".utf8
+                "claudios: NSTouchBarItem.\(selectorName) not found via Obj-C runtime\n".utf8
             ))
             return
         }
@@ -62,7 +62,7 @@ enum NSTouchBarPrivate {
             }
         }
         FileHandle.standardError.write(Data(
-            "clawd-touchbar: no modal-present selector found on NSTouchBar — modal takeover unavailable\n".utf8
+            "claudios: no modal-present selector found on NSTouchBar — modal takeover unavailable\n".utf8
         ))
     }
 

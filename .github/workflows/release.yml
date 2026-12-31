@@ -106,7 +106,7 @@ jobs:
           [[ "$TAG" == *-* ]] && prerelease=(--prerelease)
           gh release create "$TAG" dist/Clawd.dmg dist/Clawd.zip dist/SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Clawd ${TAG#v}" \
+            --title "Claudios ${TAG#v}" \
             --notes-file notes.md \
             --generate-notes \
             --verify-tag \

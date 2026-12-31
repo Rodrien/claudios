@@ -118,7 +118,7 @@ While Clawds walk, their positions update about 30 times a second, and each Claw
 To see what Clawd decided, run it from Terminal (`/Applications/Clawd.app/Contents/MacOS/Clawd`) and look for lines like:
 
 ```
-clawd-touchbar: desktop pet: besideDock (both) on screen 0, dock bottom thickness 64 span 131-1308, lanes ["8-115", "1324-1432"]
+claudios: desktop pet: besideDock (both) on screen 0, dock bottom thickness 64 span 131-1308, lanes ["8-115", "1324-1432"]
 ```
 
 `span` is the estimated Dock extent in screen points and `lanes` are the strips Clawds walk in.

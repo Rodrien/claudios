@@ -76,10 +76,12 @@ final class HookInstallerTests: XCTestCase {
 
     func testPluginEnabled() {
         XCTAssertFalse(HookInstaller.pluginEnabled(in: [:]))
-        XCTAssertFalse(HookInstaller.pluginEnabled(in: ["enabledPlugins": ["clawd@clawd-touchbar": false]]))
+        XCTAssertFalse(HookInstaller.pluginEnabled(in: ["enabledPlugins": ["clawd@claudios": false]]))
         XCTAssertFalse(HookInstaller.pluginEnabled(in: ["enabledPlugins": ["other@market": true]]))
         XCTAssertFalse(HookInstaller.pluginEnabled(in: ["enabledPlugins": "nope"]))
-        XCTAssertTrue(HookInstaller.pluginEnabled(in: ["enabledPlugins": ["clawd@clawd-touchbar": true]]))
+        XCTAssertTrue(HookInstaller.pluginEnabled(in: ["enabledPlugins": ["clawd@claudios": true]]))
+        XCTAssertTrue(HookInstaller.pluginEnabled(in: ["enabledPlugins": ["clawd@clawd-touchbar": true]]),
+                      "installs from before the rename still count")
     }
 
     // MARK: - Install

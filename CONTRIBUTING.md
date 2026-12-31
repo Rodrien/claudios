@@ -7,8 +7,8 @@ Thanks for helping out. Fixes, features, sprites and docs are all welcome. For a
 You need macOS 13 or newer and the Command Line Tools (`xcode-select --install`).
 
 ```bash
-git clone https://github.com/Rodrien/clawd-touchbar.git
-cd clawd-touchbar
+git clone https://github.com/Rodrien/claudios.git
+cd claudios
 make run
 ```
 
@@ -70,7 +70,7 @@ Tests can't see the Touch Bar, the menu bar or the Dock. If you change something
 
 ## Pull requests
 
-Open pull requests against `main` in [Rodrien/clawd-touchbar](https://github.com/Rodrien/clawd-touchbar). GitHub may suggest the upstream repo, `b-barri/clawd-touchbar`, as the base, so check it before you submit.
+Open pull requests against `main` in [Rodrien/claudios](https://github.com/Rodrien/claudios). GitHub may suggest the upstream repo, `b-barri/clawd-touchbar`, as the base, so check it before you submit.
 
 - Keep each pull request to one topic.
 - Title it like a commit: `feat: ...`, `fix: ...`.

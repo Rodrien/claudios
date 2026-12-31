@@ -60,7 +60,7 @@ final class OnboardingWindow: NSWindowController {
         let frame = NSRect(x: 0, y: 0, width: 560, height: 640)
         let style: NSWindow.StyleMask = [.titled, .closable]
         let window = NSWindow(contentRect: frame, styleMask: style, backing: .buffered, defer: false)
-        window.title = "clawd-touchbar — one more step"
+        window.title = "Claudios — one more step"
         window.isReleasedWhenClosed = false
         window.center()
         self.init(window: window)

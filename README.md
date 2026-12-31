@@ -1,4 +1,4 @@
-# clawd-touchbar
+# Claudios
 
 A small animated mascot that lives on your Touch Bar and reacts to Claude Code. No Touch Bar? It runs from the menu bar instead.
 
@@ -48,8 +48,8 @@ The download is a universal binary for Apple silicon and Intel Macs. Each releas
 Requires the macOS Command Line Tools (free, ~600MB): `xcode-select --install`. Then:
 
 ```bash
-git clone https://github.com/Rodrien/clawd-touchbar.git
-cd clawd-touchbar
+git clone https://github.com/Rodrien/claudios.git
+cd claudios
 make
 open Clawd.app
 ```
@@ -110,15 +110,15 @@ If you already have hooks on some of these events (from another tool, say), add 
 Instead of editing `settings.json`, you can install the same 14 hooks as a Claude Code plugin. This repo is also a plugin marketplace. In a Claude Code session:
 
 ```text
-/plugin marketplace add Rodrien/clawd-touchbar
-/plugin install clawd@clawd-touchbar
+/plugin marketplace add Rodrien/claudios
+/plugin install clawd@claudios
 ```
 
-Or from your shell: `claude plugin marketplace add Rodrien/clawd-touchbar && claude plugin install clawd@clawd-touchbar`. Run `/reload-plugins` in any session that was already open. The plugin only carries the hooks, so you still need the Clawd app running.
+Or from your shell: `claude plugin marketplace add Rodrien/claudios && claude plugin install clawd@claudios`. Run `/reload-plugins` in any session that was already open. The plugin only carries the hooks, so you still need the Clawd app running.
 
 **Use the plugin or the `settings.json` hooks, not both.** Claude Code runs a plugin's hooks separately from identical hooks in your settings, so with both installed every event reaches Clawd twice. Clawd drops copies that arrive within two seconds of each other, but keeping one set is cleaner: after installing the plugin, delete the Clawd entries from `~/.claude/settings.json`.
 
-To update, run `claude plugin marketplace update clawd-touchbar`, then `claude plugin update clawd@clawd-touchbar`. To remove it, run `claude plugin uninstall clawd@clawd-touchbar`, then `claude plugin marketplace remove clawd-touchbar` if you want the marketplace gone too. The **Installed** and **Marketplaces** tabs in `/plugin` do the same from inside a session. More detail, including troubleshooting, in [`docs/claude-code-plugin.md`](docs/claude-code-plugin.md).
+To update, run `claude plugin marketplace update claudios`, then `claude plugin update clawd@claudios`. To remove it, run `claude plugin uninstall clawd@claudios`, then `claude plugin marketplace remove claudios` if you want the marketplace gone too. The **Installed** and **Marketplaces** tabs in `/plugin` do the same from inside a session. If you installed the plugin when this project was called `clawd-touchbar`, [move it to the new name](docs/claude-code-plugin.md#moving-from-clawd-touchbar). More detail, including troubleshooting, in [`docs/claude-code-plugin.md`](docs/claude-code-plugin.md).
 
 ## What it does
 

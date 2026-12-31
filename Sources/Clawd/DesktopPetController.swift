@@ -308,7 +308,7 @@ final class DesktopPetController: MascotStage {
     }
 
     private func log(_ message: String) {
-        FileHandle.standardOutput.write(Data("clawd-touchbar: \(message)\n".utf8))
+        FileHandle.standardOutput.write(Data("claudios: \(message)\n".utf8))
     }
 }
 
