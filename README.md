@@ -1,26 +1,30 @@
 # Claudios
 
-A small animated mascot that lives on your Touch Bar and reacts to Claude Code. No Touch Bar? It runs from the menu bar instead.
+Animated Clawds that show what your Claude Code sessions are doing, on your Mac's desktop, menu bar or Touch Bar.
 
 ![Clawds on a Touch Bar reacting to three Claude Code sessions: one works, one starts three subagents that get smaller Clawds in its colour, and one asks for permission and gets tapped. Two Clawds then high-five, and everyone puts on a seasonal hat.](assets/demo.gif)
 
-Bring your old MacBook Pro's Touch Bar back to life. Clawd wakes when you start a session, thinks while Claude is reasoning, works while tools run, celebrates when they finish, and goes to sleep when the conversation ends.
-
 ## What is this?
 
-A love letter to a piece of hardware Apple gave up on. If you have a 2016 to 2021 MacBook Pro with a Touch Bar, you've spent years watching it sit unused. Now it has a job: showing you the live state of your Claude Code session as an animated friend.
+Every Claude Code session gets its own Clawd. He wakes when you start a session, thinks while Claude is reasoning, works while tools run, asks when Claude needs you, and dozes off when nothing has happened for a while. Click or tap him to jump to that session's terminal.
 
-No notification spam, no window to manage. Just a small character above your keyboard, walking around, doing what you're doing, plus a tiny menu bar icon for the few times you need to tell it something.
+Mix and match where they live:
 
-On a Mac without a Touch Bar, or if you'd rather keep yours for other apps (uncheck **Touch Bar** in Settings), Claudios runs **menu-bar-only**: the menu bar icon shows how many sessions are waiting on you, and its menu lists every live session so you can jump straight to one.
+| Where | What you get | Works on |
+|---|---|---|
+| **[Desktop](#desktop-pet)** | Clawds walk along or beside the Dock. Pick one up and throw it. Off by default. | Any Mac |
+| **[Menu bar](#menu-bar)** | A count of the sessions waiting on you, and a list of all of them. | Any Mac |
+| **[Touch Bar](#touch-bar)** | Clawds walk above your keyboard. | MacBook Pros with a Touch Bar (2016 to 2022 models) |
+
+Claudios began as a love letter to the Touch Bar, and [still is one](#why-is-this-a-thing).
 
 ### Highlights
 
 - **[One Clawd per session](#one-clawd-per-session)**, each in its own colour, with smaller ones for subagents.
 - **[Tap to jump](#tap-to-jump)** to the terminal a session is running in.
-- **[Desktop pet](#desktop-pet):** Clawds walking along or beside the Dock, on any Mac. Pick one up and throw it.
+- **[Cost at a glance](#desktop-pet):** point at a desktop Clawd to see its session's estimated cost and tokens.
 - **[Seasonal Clawds](#seasonal-clawds):** outfits for five occasions a year, or a random mix all year round.
-- **[Playful Clawds](#playful-clawds):** idle Clawds high-five when they meet.
+- **[Playful Clawds](#playful-clawds):** free Clawds high-five, show off tricks and play ball.
 - **[Auto updates](#updates)** with release notes, which you can turn off.
 - **[Settings window](#settings)** for where Clawd shows up, how he looks and his hooks.
 
@@ -30,8 +34,7 @@ What changed in each version is on the [releases page](../../releases).
 
 Requirements:
 
-- Any Mac. A 2016 to 2021 MacBook Pro with a Touch Bar gets the walking Clawds; every other Mac runs menu-bar-only
-- macOS 13 (Ventura) or newer
+- Any Mac running macOS 13 (Ventura) or newer. The Touch Bar is optional.
 - [Claude Code](https://claude.com/claude-code) installed
 
 ### Download
@@ -168,6 +171,8 @@ Every live Claude Code session gets its own Clawd with its own state, so one ses
 
 A Clawd appears on the first event its session sends, so sessions already running when you launch the app get one too. It leaves on `SessionEnd`, or after 45 minutes of silence (10 for subagents), since a closed terminal never says goodbye. When nothing is live, a single sleeping Clawd keeps the stage company.
 
+![All sixteen session colours, walking](assets/colours.gif)
+
 ### Tap to jump
 
 Tap a Clawd to bring its session's terminal to the front. Tap an empty part of the stage to jump to whichever session needs you most: one asking for input first, then one that just failed, then one that just finished. With only one session running, any tap goes to it. The full guide, with how it works and troubleshooting, is in [docs/tap-to-jump.md](docs/tap-to-jump.md).
@@ -236,13 +241,17 @@ An outfit keeps its own colours whatever colour the session's Clawd is, and foll
 
 ### Playful Clawds
 
+![Clawds kicking a ball around and scoring, one on a skateboard, one dancing and one sleepwalking](assets/playtime.gif)
+
 Two Clawds that are idle or waiting for you and walk into each other stop for a high-five, jump together, then head off the way they came. Each one waits 30 seconds before the next. Busy Clawds (thinking, working, asking, error) turn back instead, so you can always read what a session is doing. Clawds never walk through each other, and a new Clawd appears in the widest gap. Now and then a free Clawd (idle or waiting for you) shows off on his own: a pirouette, a big hop, the zoomies (a couple of seconds at three times the speed), a ride on a skateboard, or a little dance. Sometimes he brings out a ball, and every free Clawd on that side chases it and kicks it around for 25 seconds; kick it hard into the end of the lane and it's a goal, with confetti for the scorer. This works on the Touch Bar and the desktop pet. Turn it off in **Settings › Appearance › Playful Clawds**.
 
 On the desktop you can also pick a Clawd up and throw it (see [Desktop pet](#desktop-pet)). The session's state still updates while Clawd is in the air and shows when he lands. More in [docs/playful-clawds.md](docs/playful-clawds.md).
 
 ## Known limitations
 
-Read these before installing. They're real and they will affect you.
+### Touch Bar
+
+These only matter if Clawds are on your Touch Bar. If so, read them before installing: they're real and they will affect you.
 
 **Touch Bar takeover.** Claudios uses the same private framework Pock and MTMR use to draw its character. While Claudios is running, other apps cannot show their own Touch Bar items in the app region. You will lose Safari tabs, the Xcode debugger strip, Mail's reply shortcuts, QuickType suggestions, and any other contextual Touch Bar items. The Control Strip on the right (brightness, volume, mute) stays visible. Tap Claudios's logo in the Control Strip to hand the app region back for a while (Claudios keeps tracking sessions, and the logo dims); tap it again to bring Claudios back. To give the Touch Bar up for good, uncheck **Touch Bar** in **Settings › General**.
 
@@ -252,15 +261,15 @@ Read these before installing. They're real and they will affect you.
 
 **Tested hardware.** One Touch Bar machine: a 13-inch M1 MacBook Pro (2020). Menu-bar-only mode was tested on that same machine by launching with `CLAWD_SIMULATE_NO_TOUCHBAR=1`, which makes Claudios behave as if there were no Touch Bar. The DFRFoundation private API has shipped on every Touch Bar Mac since 2016 and on every macOS since 10.12, so other Touch Bar MBPs should work, but they're untested. Open an issue if your machine breaks.
 
+### Building from source
+
 **No tests on CommandLineTools-only installs.** XCTest only ships with full Xcode. The test suite (280 cases across hook parsing and duplicate filtering, state machine, the per-session registry, the menu bar summary, display-mode switching, the Settings window, updates, onboarding snippets and hook installation, tap-to-jump session lookup, sprite frame decoding and caching, seasonal outfits, high-fives and throwing, and the desktop pet's Dock geometry, walking and hit-testing) is gated on `canImport(XCTest)` and skips silently otherwise. Install Xcode, then `swift test`, to run them.
 
 ## Why is this a thing
 
-The Touch Bar was Apple's most-ridiculed hardware decision of the last decade. It got removed from the MacBook Pro lineup in 2021, then orphaned in software. The hardware still works. Most apps stopped supporting it years ago.
+Claude Code changes state constantly: thinking, running tools, waiting for permission, finishing. With a few sessions open, it's easy to miss the one that needs you. Another notification would be noise. A pet you can glance at isn't.
 
-Claude Code is the first tool in a while that genuinely needs an ambient state display. State changes constantly during a session: thinking, running tools, waiting for permission, finishing. A widget that lived in your menu bar would feel like another notification source. A widget on the Touch Bar, an inch above your keyboard, feels like a pet.
-
-So here's a pet.
+It started on the Touch Bar, which Apple discontinued with the 13-inch MacBook Pro in 2023 and most apps had long ignored. The hardware still works, and an inch above your keyboard turned out to be a great place for a pet. Then the Clawds got out, and now they'll live on any Mac.
 
 ## Contributing
 
