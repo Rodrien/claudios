@@ -10,6 +10,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var registry = MascotRegistry(stage: stages)
     private var statusMenu: StatusMenu?
     private var settingsWindow: SettingsWindow?
+    /// Nil in builds from source.
+    private var updater: Updater?
 
     /// Touch Bar hardware present. `CLAWD_SIMULATE_NO_TOUCHBAR=1` pretends it
     /// isn't, to try the menu-bar-only path on a Touch Bar Mac.
@@ -70,14 +72,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let menu = StatusMenu(hooks: .init(
             sessions: { [weak self] in self?.registry.sessions ?? [] },
             focus: { [weak self] mascotId in self?.focusSession(tappedMascot: mascotId) },
-            showSettings: { [weak self] in self?.showSettings() }
+            showSettings: { [weak self] in self?.showSettings() },
+            waitingUpdate: { [weak self] in self?.updater?.waitingVersion },
+            showUpdate: { [weak self] in self?.updater?.checkNow() }
         ))
         statusMenu = menu
         menu.setVisible(menuBarOn)
-        registry.onChange = { [weak self, weak menu] in
-            guard let self else { return }
-            menu?.refresh(attentionCount: self.registry.attentionCount)
-        }
+        registry.onChange = { [weak self] in self?.refreshStatusMenu() }
+
+        updater = Updater(hooks: .init(
+            canRemindInMenuBar: { [weak self] in self?.menuBarOn ?? false },
+            // Claudios forgets its sessions when it restarts, and is only the
+            // active app while one of its windows is in use.
+            canRestart: { [weak self] in self?.registry.sessions.isEmpty == true && !NSApp.isActive },
+            onChange: { [weak self] in self?.refreshStatusMenu() }
+        ))
+        if updater == nil { log("update: off in builds from source") }
 
         // First-launch onboarding (U6). Gated on UserDefaults so it never appears again
         // after the user wires settings.json and a real hook event arrives.
@@ -182,6 +192,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    private func refreshStatusMenu() {
+        statusMenu?.refresh(attentionCount: registry.attentionCount)
+    }
+
     private func log(_ message: String) {
         FileHandle.standardOutput.write(Data("claudios: \(message)\n".utf8))
     }
@@ -215,6 +229,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             setDesktopPetSide: { [weak self] side in self?.setDesktopPetSide(side) },
             desktopPetSize: { Preferences.desktopPetSize },
             setDesktopPetSize: { [weak self] size in self?.setDesktopPetSize(size) },
+            updates: updater?.controls,
             isDemoRunning: { [weak self] in self?.demoTimer != nil },
             setDemoRunning: { [weak self] on in on ? self?.startDemoCycle() : self?.stopDemoCycle() },
             showManualSetup: { [weak self] in self?.showOnboarding() }

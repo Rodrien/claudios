@@ -35,6 +35,10 @@ Per AGPL-3.0 §5, this project's combined source is licensed under AGPL-3.0 (see
 
 Ten sprites were drawn for this project in the upstream style (same body, colours and pixel grid) and are licensed with the rest of it under AGPL-3.0: `sleeping/clawd-sleepwalking.gif`, `idle/clawd-juggling.gif`, `working/clawd-searching.gif`, `happy/clawd-party.gif`, `notification/clawd-waving.gif` (asking), `sleeping/clawd-sleepwalking-teddy.gif`, `error/clawd-dizzy.gif`, `thinking/clawd-pondering.gif`, and, for tricks rather than a state, `play/clawd-skateboarding.gif` and `play/clawd-dancing.gif`. Their CSS-animated SVG sources are next to upstream's in `Resources/upstream-svgs/` (`clawd-sleepwalking.svg`, `clawd-juggling.svg`, `clawd-searching.svg`, `clawd-party.svg`, `clawd-waving.svg`, `clawd-sleepwalking-teddy.svg`, `clawd-dizzy.svg`, `clawd-pondering.svg`, `clawd-skateboarding.svg`, `clawd-dancing.svg`), each marked as original in a comment at the top. They were rendered with [`scripts/svg2gif.swift`](scripts/svg2gif.swift) at the default size, one loop each at 15 fps: `svg2gif <svg> <gif> 0 <loop>` with loops of 2.4, 1.5, 2.4, 1.6, 1.2, 2.4, 1.6, 2, 1.2 and 1.6 seconds (in the order the SVGs are listed). The football is pixel art drawn in code (`MascotPlay.ballArt`).
 
+## Sparkle
+
+The app bundle includes [Sparkle](https://github.com/sparkle-project/Sparkle), the update framework, under the MIT license. Its full license text, with the licenses of the code it includes, ships in the app as `Contents/Resources/Sparkle-LICENSE.txt`.
+
 ## Clawd as a name and character
 
 "Clawd" is the unofficial mascot name for Claude Code, popularized by the Anthropic developer community. This project uses the character affectionately and is not affiliated with or endorsed by Anthropic.

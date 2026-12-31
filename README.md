@@ -21,6 +21,7 @@ On a Mac without a Touch Bar, or if you'd rather keep yours for other apps (unch
 - **[Desktop pet](#desktop-pet):** Clawds walking along or beside the Dock, on any Mac. Pick one up and throw it.
 - **[Seasonal Clawds](#seasonal-clawds):** outfits for five occasions a year, or a random mix all year round.
 - **[Playful Clawds](#playful-clawds):** idle Clawds high-five when they meet.
+- **[Auto updates](#updates)** with release notes, which you can turn off.
 - **[Settings window](#settings)** for where Clawd shows up, how he looks and his hooks.
 
 What changed in each version is on the [releases page](../../releases).
@@ -36,14 +37,15 @@ Requirements:
 ### Download
 
 1. Download **[Claudios.dmg](../../releases/latest/download/Claudios.dmg)** from the [latest release](../../releases/latest), open it, and drag **Claudios** into **Applications**.
-2. Claudios is ad-hoc signed, not notarized by Apple, so macOS blocks the first launch. Open it once, then go to **System Settings › Privacy & Security** and click **Open Anyway**. Or clear the quarantine flag from Terminal:
-   ```bash
-   xattr -dr com.apple.quarantine /Applications/Claudios.app
-   ```
+2. Open it. Claudios is notarized by Apple, so macOS only asks you to confirm the first time.
 
-**Coming from Clawd 0.3.0 or earlier?** The app used to be called Clawd. Quit it and delete `Clawd.app` from Applications before opening Claudios, since only one of them can listen for hooks at a time. Your settings and hooks carry over.
+**Coming from Clawd 0.3.0 or earlier?** The app used to be called Clawd. Quit it and delete `Clawd.app` from Applications before opening Claudios, since only one of them can listen for hooks at a time. Your settings and hooks carry over. If Clawd opened at login, turn that on again in **Settings › General**.
 
 The download is a universal binary for Apple silicon and Intel Macs. Each release also has a `Claudios.zip` and a `SHA256SUMS.txt`.
+
+### Updates
+
+Claudios looks for a new release once a day. When there is one, an **↑** shows next to the menu bar icon; the menu's **Update to Claudios…** item shows the release notes and installs it. In **Settings › General › Updates** you can turn this off, or have updates install by themselves. Every update's signature is checked before it's installed. Versions up to 0.3.0 can't update themselves, so download the next one by hand. More in [docs/auto-updates.md](docs/auto-updates.md).
 
 ### Build from source
 
@@ -56,7 +58,7 @@ make
 open Claudios.app
 ```
 
-`make` compiles the Swift sources, bundles a tiny `.app`, and ad-hoc signs it. No Xcode, no Apple Developer Program, no 7-day expiry. The build takes about 15 seconds.
+`make` compiles the Swift sources, bundles a tiny `.app`, and ad-hoc signs it. No Xcode, no Apple Developer Program, no 7-day expiry. The first build also downloads [Sparkle](https://sparkle-project.org), the update framework. Builds from source don't update themselves.
 
 ### Cutting a release
 
@@ -66,7 +68,7 @@ The [Build & Release](.github/workflows/release.yml) workflow runs the tests and
 git tag v1.2.3 && git push origin v1.2.3
 ```
 
-That creates a GitHub Release with `Claudios.dmg`, `Claudios.zip` and checksums attached. A tag with a suffix, like `v1.2.3-beta.1`, is published as a pre-release. To build the same installers locally, run `make dist VERSION=1.2.3 ARCHS="arm64 x86_64"` (output goes to `dist/`).
+That creates a GitHub Release with `Claudios.dmg`, `Claudios.zip` and checksums attached, plus the signed feed that installed copies update from. It needs the signing key set up first; see [The signing key](docs/auto-updates.md#the-signing-key), and [Release notes](docs/auto-updates.md#release-notes) to write what users see. A tag with a suffix, like `v1.2.3-beta.1`, is published as a pre-release. To build the same installers locally, run `make dist VERSION=1.2.3 ARCHS="arm64 x86_64"` (output goes to `dist/`).
 
 ## Configure
 
@@ -199,7 +201,7 @@ A small Clawd outline sits in the menu bar. While sessions are waiting on you (a
 
 | Tab | What's there |
 |---|---|
-| **General** | **Show Clawd on:** check **Touch Bar**, **Menu bar**, or both. At least one stays on: whichever is the only one checked is locked. Unchecking Menu bar hides the menu bar icon; to get back to Settings, open Claudios again from Applications or Spotlight. Turning the Touch Bar back on brings every live session's Clawd with it. To hand the Touch Bar back for just a moment, tap Clawd's logo in the Control Strip instead. On a Mac without a Touch Bar, the menu bar is the only option. **Startup:** **Launch Claudios at login**; macOS may ask you to approve it in System Settings › General › Login Items. |
+| **General** | **Show Clawd on:** check **Touch Bar**, **Menu bar**, or both. At least one stays on: whichever is the only one checked is locked. Unchecking Menu bar hides the menu bar icon; to get back to Settings, open Claudios again from Applications or Spotlight. Turning the Touch Bar back on brings every live session's Clawd with it. To hand the Touch Bar back for just a moment, tap Clawd's logo in the Control Strip instead. On a Mac without a Touch Bar, the menu bar is the only option. **Startup:** **Launch Claudios at login**; macOS may ask you to approve it in System Settings › General › Login Items. **Updates:** whether Claudios checks for updates every day and installs them by itself, and **Check Now**. See [Updates](#updates). |
 | **Desktop Pet** | **Placement:** **Off**, **Along the Dock** or **Beside the Dock**; for Beside the Dock, a **Side** (both, left or right); and a **Size** from Extra Small (Touch Bar size, ~15 pt) to Extra Large (~60 pt). See [Desktop pet](#desktop-pet). Independent of the Touch Bar setting, so you can have both. |
 | **Appearance** | **Seasonal Clawds:** a Santa hat in December, and something else to wear for four other occasions; the caption says what's on now or what's next. On by default; uncheck it to keep Clawds as they are all year. **Mix all outfits, all year** gives each Clawd a random one instead, whatever the date. Off by default. See [Seasonal Clawds](#seasonal-clawds). **Playful Clawds:** idle Clawds high-five when they meet. On by default. See [Playful Clawds](#playful-clawds). |
 | **Hooks** | Whether Claudios's hooks are installed, with **Install / Update / Remove Hooks**, and **Set Up by Hand…** for the snippet. See [Configure](#configure). |
@@ -250,7 +252,7 @@ Read these before installing. They're real and they will affect you.
 
 **Tested hardware.** One Touch Bar machine: a 13-inch M1 MacBook Pro (2020). Menu-bar-only mode was tested on that same machine by launching with `CLAWD_SIMULATE_NO_TOUCHBAR=1`, which makes Claudios behave as if there were no Touch Bar. The DFRFoundation private API has shipped on every Touch Bar Mac since 2016 and on every macOS since 10.12, so other Touch Bar MBPs should work, but they're untested. Open an issue if your machine breaks.
 
-**No tests on CommandLineTools-only installs.** XCTest only ships with full Xcode. The test suite (227 cases across hook parsing and duplicate filtering, state machine, the per-session registry, the menu bar summary, display-mode switching, the Settings window, onboarding snippets and hook installation, tap-to-jump session lookup, sprite frame decoding and caching, seasonal outfits, high-fives and throwing, and the desktop pet's Dock geometry, walking and hit-testing) is gated on `canImport(XCTest)` and skips silently otherwise. Install Xcode, then `swift test`, to run them.
+**No tests on CommandLineTools-only installs.** XCTest only ships with full Xcode. The test suite (280 cases across hook parsing and duplicate filtering, state machine, the per-session registry, the menu bar summary, display-mode switching, the Settings window, updates, onboarding snippets and hook installation, tap-to-jump session lookup, sprite frame decoding and caching, seasonal outfits, high-fives and throwing, and the desktop pet's Dock geometry, walking and hit-testing) is gated on `canImport(XCTest)` and skips silently otherwise. Install Xcode, then `swift test`, to run them.
 
 ## Why is this a thing
 
@@ -266,6 +268,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for how to build and test Claudios, name 
 
 ## Credits
 
+- **[Sparkle](https://sparkle-project.org)**, which handles the updates.
 - **[@rullerzhou-afk](https://github.com/rullerzhou-afk)** for [clawd-on-desk](https://github.com/rullerzhou-afk/clawd-on-desk), the sprite source. See [`NOTICE.md`](NOTICE.md) for per-sprite attribution.
 - **[Pock](https://github.com/pigigaldi/Pock)** and **[MTMR](https://github.com/Toxblh/MTMR)**, the prior art for using DFRFoundation as a third-party app.
 - **[avatsaev/touchbar_nyancat](https://github.com/avatsaev/touchbar_nyancat)** for the modal Touch Bar walking-animation pattern.

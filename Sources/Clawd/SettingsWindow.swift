@@ -172,7 +172,33 @@ final class GeneralPane: SettingsPane {
     let displayCaption = SettingsPane.caption()
     let loginCheckbox = NSButton()
     let loginCaption = SettingsPane.caption()
+    let updateCheckbox = NSButton()
+    /// Only counts, and can only be changed, while `updateCheckbox` is on.
+    let autoInstallCheckbox = NSButton()
+    let checkNowButton = NSButton(title: "Check Now", target: nil, action: nil)
+    let updateCaption = SettingsPane.caption()
     private var grid: NSGridView?
+
+    /// The running version, and when Claudios last looked for a newer one.
+    static func updateCaption(version: String, canUpdate: Bool, checks: Bool = true,
+                              lastCheck: Date?, now: Date = Date()) -> String {
+        guard canUpdate else {
+            return "Claudios \(version), built from source. Pull and rebuild to update it."
+        }
+        guard checks else {
+            return "Claudios \(version). Automatic updates are off; Claudios only looks when you click Check Now."
+        }
+        guard let lastCheck else { return "Claudios \(version). Not checked for updates yet." }
+        let formatter = RelativeDateTimeFormatter()
+        formatter.locale = Locale(identifier: "en_US")
+        let ago = now.timeIntervalSince(lastCheck) < 60
+            ? "just now" : formatter.localizedString(for: lastCheck, relativeTo: now)
+        return "Claudios \(version). Last checked \(ago)."
+    }
+
+    static var version: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "(unknown version)"
+    }
 
     /// What the caption under "Show Clawd on" says.
     static func displayCaption(hasTouchBar: Bool, touchBar: Bool, menuBar: Bool) -> String {
@@ -194,20 +220,30 @@ final class GeneralPane: SettingsPane {
             (touchBarCheckbox, "Touch Bar", #selector(toggleTouchBar)),
             (menuBarCheckbox, "Menu bar", #selector(toggleMenuBar)),
             (loginCheckbox, "Launch Claudios at login", #selector(toggleLogin)),
+            (updateCheckbox, "Check for updates every day", #selector(toggleUpdates)),
+            (autoInstallCheckbox, "Install updates automatically", #selector(toggleAutoInstall)),
         ] {
             button.setButtonType(.switch)
             button.title = title
             button.target = self
             button.action = action
         }
+        checkNowButton.bezelStyle = .rounded
+        checkNowButton.target = self
+        checkNowButton.action = #selector(checkNow)
         let grid = form([
             ("Show Clawd on:", touchBarCheckbox),
             (nil, menuBarCheckbox),
             (nil, displayCaption),
             ("Startup:", loginCheckbox),
             (nil, loginCaption),
+            ("Updates:", updateCheckbox),
+            (nil, autoInstallCheckbox),
+            (nil, updateCaption),
+            (nil, checkNowButton),
         ])
         gap(grid, before: 3)
+        gap(grid, before: 5)
         self.grid = grid
         return grid
     }
@@ -232,6 +268,30 @@ final class GeneralPane: SettingsPane {
             : ""
         loginCaption.isHidden = login != .needsApproval
         grid?.row(at: 4).isHidden = login != .needsApproval
+        let updates = settings.updates
+        let checks = updates?.checksAutomatically() ?? false
+        updateCheckbox.state = checks ? .on : .off
+        updateCheckbox.isEnabled = updates != nil
+        autoInstallCheckbox.state = checks && updates?.installsAutomatically() == true ? .on : .off
+        autoInstallCheckbox.isEnabled = checks
+        checkNowButton.isEnabled = updates != nil
+        updateCaption.stringValue = Self.updateCaption(
+            version: Self.version, canUpdate: updates != nil, checks: checks, lastCheck: updates?.lastCheck())
+    }
+
+    @objc private func toggleUpdates() {
+        settings.updates?.setChecksAutomatically(updateCheckbox.state == .on)
+        refresh()
+    }
+
+    @objc private func toggleAutoInstall() {
+        settings.updates?.setInstallsAutomatically(autoInstallCheckbox.state == .on)
+        refresh()
+    }
+
+    @objc private func checkNow() {
+        settings.updates?.checkNow()
+        refresh()
     }
 
     @objc private func toggleTouchBar() {

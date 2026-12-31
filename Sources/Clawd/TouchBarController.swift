@@ -3,8 +3,8 @@ import AppKit
 final class TouchBarController: MascotStage {
     static let shared = TouchBarController()
 
-    private let trayIdentifier = NSTouchBarItem.Identifier("dev.bhavya.clawd-touchbar.tray")
-    private let modalIdentifier = NSTouchBarItem.Identifier("dev.bhavya.clawd-touchbar.modal-stage")
+    private let trayIdentifier = NSTouchBarItem.Identifier("io.github.rodrien.claudios.tray")
+    private let modalIdentifier = NSTouchBarItem.Identifier("io.github.rodrien.claudios.modal-stage")
 
     private var trayItem: NSCustomTouchBarItem?
     private var modalTouchBar: NSTouchBar?

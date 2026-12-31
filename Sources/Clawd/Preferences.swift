@@ -1,7 +1,7 @@
 import Foundation
 import CoreGraphics
 
-/// User settings, persisted in UserDefaults (dev.bhavya.clawd-touchbar).
+/// User settings, persisted in UserDefaults (io.github.rodrien.claudios).
 ///
 /// Where Clawd shows up: the Touch Bar, the menu bar, or both. The app keeps
 /// at least one on (see `AppDelegate`); the desktop pet is separate.
@@ -26,6 +26,24 @@ enum Preferences {
     static var showInMenuBar: Bool {
         get { UserDefaults.standard.object(forKey: showInMenuBarKey) as? Bool ?? true }
         set { UserDefaults.standard.set(newValue, forKey: showInMenuBarKey) }
+    }
+
+    // MARK: - Settings from before the app ID changed
+
+    /// The app's ID up to 0.3.0, when it was called Clawd. macOS files
+    /// settings under the ID, so they have to be copied to the new one.
+    static let legacyAppID = "dev.bhavya.clawd-touchbar"
+    private static let carriedOverKey = "carriedOverLegacySettings"
+
+    /// Copies the old app's settings, once. Anything already set here wins.
+    /// The old settings stay where they are. Call before reading any setting.
+    static func carryOverLegacySettings(from appID: String = legacyAppID, to defaults: UserDefaults = .standard) {
+        guard !defaults.bool(forKey: carriedOverKey) else { return }
+        for (key, value) in defaults.persistentDomain(forName: appID) ?? [:]
+        where defaults.object(forKey: key) == nil {
+            defaults.set(value, forKey: key)
+        }
+        defaults.set(true, forKey: carriedOverKey)
     }
 }
 

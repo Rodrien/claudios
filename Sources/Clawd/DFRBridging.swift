@@ -3,8 +3,8 @@ import ObjectiveC
 
 // Bridges to Apple's private DFRFoundation framework
 // (/System/Library/PrivateFrameworks/DFRFoundation.framework). No public API exists for
-// always-on Control Strip presence or modal Touch Bar takeover; ad-hoc-signed apps
-// don't have hardened runtime, so library validation never blocks the load.
+// always-on Control Strip presence or modal Touch Bar takeover. It's Apple's own
+// framework, so library validation allows it under the hardened runtime too.
 // Verified on macOS Tahoe via the U0 + modal smoke tests.
 
 @_silgen_name("DFRElementSetControlStripPresenceForIdentifier")

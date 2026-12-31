@@ -2,7 +2,13 @@ name: Build & Release
 
 # Every push and PR: run the tests and build the universal installer (kept as
 # a workflow artifact). Pushing a tag like v0.2.0 also publishes a GitHub
-# Release with Claudios.dmg, Claudios.zip and SHA256SUMS.txt attached.
+# Release with Claudios.dmg, Claudios.zip and SHA256SUMS.txt attached, plus
+# appcast.xml, the signed feed installed copies update from. That needs the
+# SPARKLE_PRIVATE_KEY secret (docs/auto-updates.md).
+#
+# Tags, and runs started by hand, are signed with a Developer ID certificate
+# and notarized by Apple. That needs the five secrets in docs/signing.md.
+# Everything else is ad-hoc signed and needs no secrets.
 on:
   push:
     branches: [main]
@@ -21,7 +27,7 @@ jobs:
   build:
     name: Test & package
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 75   # notarization waits on Apple, up to 20 minutes twice
     steps:
       - uses: actions/checkout@v7
 
@@ -49,6 +55,41 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "Building Claudios $version"
 
+      - name: Set up Developer ID signing
+        if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+        env:
+          DEVELOPER_ID_P12: ${{ secrets.DEVELOPER_ID_P12 }}
+          DEVELOPER_ID_P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          for name in DEVELOPER_ID_P12 DEVELOPER_ID_P12_PASSWORD APPLE_ID APPLE_APP_PASSWORD APPLE_TEAM_ID; do
+            [[ -n "${!name}" ]] || { echo "::error::The $name secret is missing. See docs/signing.md."; exit 1; }
+          done
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password="$(openssl rand -hex 24)"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 7200 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security list-keychains -d user -s "$keychain" login.keychain-db
+
+          base64 --decode <<<"$DEVELOPER_ID_P12" > "$RUNNER_TEMP/id.p12"
+          security import "$RUNNER_TEMP/id.p12" -k "$keychain" -P "$DEVELOPER_ID_P12_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/id.p12"
+          # Lets codesign use the key without a prompt nobody can answer.
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" > /dev/null
+
+          xcrun notarytool store-credentials claudios --keychain "$keychain" \
+            --apple-id "$APPLE_ID" --password "$APPLE_APP_PASSWORD" --team-id "$APPLE_TEAM_ID"
+          {
+            echo "SIGN_ID=Developer ID Application"
+            echo "NOTARY_ARGS=--keychain-profile claudios --keychain $keychain"
+          } >> "$GITHUB_ENV"
+
+      # Sparkle compares BUILD_NUMBER, not the version, to tell which build is
+      # newer, so it must never go down. Renaming this workflow file resets
+      # github.run_number: add an offset if you do.
       - name: Package universal installer
         run: >
           make dist
@@ -64,6 +105,17 @@ jobs:
             = "${{ steps.version.outputs.version }}"
           hdiutil verify dist/Claudios.dmg
 
+      - name: Verify notarization
+        if: env.NOTARY_ARGS != ''
+        run: |
+          xcrun stapler validate Claudios.app
+          xcrun stapler validate dist/Claudios.dmg
+          spctl --assess --type execute --verbose=2 Claudios.app
+
+      - name: Remove signing keychain
+        if: always()
+        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2>/dev/null || true
+
       - uses: actions/upload-artifact@v7
         with:
           name: Claudios-${{ steps.version.outputs.version }}
@@ -74,39 +126,55 @@ jobs:
     name: Publish GitHub Release
     if: startsWith(github.ref, 'refs/tags/v')
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: macos-15   # Sparkle's signing tools are Mac programs
+    timeout-minutes: 15
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+
       - uses: actions/download-artifact@v8
         with:
           pattern: Claudios-*
           path: dist
           merge-multiple: true
 
+      - name: Sign the update feed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          swift package resolve
+          # Since the last full release, not the last beta.
+          previous="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)"
+          gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
+            -f tag_name="$TAG" -f previous_tag_name="$previous" --jq .body > generated.md
+          scripts/release-notes.sh "${TAG#v}" < generated.md > changes.md
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases"
+          scripts/make-appcast.sh dist changes.md "$url/download/$TAG/" "$url/tag/$TAG"
+
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          cat > notes.md <<'EOF'
+          { echo "## What's new"; echo; cat changes.md; echo; } > notes.md
+          cat >> notes.md <<'EOF'
           ## Install
 
           1. Download **Claudios.dmg** below, open it, and drag **Claudios** into **Applications**.
-          2. The first time, macOS blocks it because Claudios isn't notarized by Apple. Open it once, then go to
-             **System Settings › Privacy & Security** and click **Open Anyway**. Or run this in Terminal:
-             ```bash
-             xattr -dr com.apple.quarantine /Applications/Claudios.app
-             ```
-          3. Follow the setup window to add the Claude Code hooks.
+          2. Open it and follow the setup window to add the Claude Code hooks.
 
-          **Coming from Clawd 0.3.0 or earlier?** Quit it and delete `Clawd.app` from Applications first. Your settings and hooks carry over.
+          Already have Claudios 0.4.0 or newer? It updates itself: **Settings › General › Check Now**.
+
+          **Coming from Clawd 0.3.0 or earlier?** Quit it and delete `Clawd.app` from Applications first. Your settings and hooks carry over. If Clawd opened at login, turn that on again in **Settings › General**.
 
           Universal binary for Apple silicon and Intel, macOS 13 or newer. Checksums are in `SHA256SUMS.txt`.
           EOF
           prerelease=()
           [[ "$TAG" == *-* ]] && prerelease=(--prerelease)
-          gh release create "$TAG" dist/Claudios.dmg dist/Claudios.zip dist/SHA256SUMS.txt \
+          gh release create "$TAG" dist/Claudios.dmg dist/Claudios.zip dist/SHA256SUMS.txt dist/appcast.xml \
             --repo "$GITHUB_REPOSITORY" \
             --title "Claudios ${TAG#v}" \
             --notes-file notes.md \

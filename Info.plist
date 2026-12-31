@@ -7,7 +7,7 @@
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
-	<string>dev.bhavya.clawd-touchbar</string>
+	<string>io.github.rodrien.claudios</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
@@ -26,5 +26,13 @@
 	<string>Claudios selects the Terminal or iTerm2 tab running a Claude Code session when you tap its Clawd.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>Copyright © 2026 Bhavya Barri. Licensed under AGPL-3.0.</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUFeedURL</key>
+	<string>https://github.com/Rodrien/claudios/releases/latest/download/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>yRQ5sak7TtkUzPpyZsMX3sRoGvpZzv6AN6xMSFskOEA=</string>
+	<key>SUVerifyUpdateBeforeExtraction</key>
+	<true/>
 </dict>
 </plist>
