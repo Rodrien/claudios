@@ -34,3 +34,12 @@ Things to keep true to the app:
 - Keep the last frame like the first, a lone sleeping Clawd, so the loop has no jump.
 
 Keep the GIF under 5 MB so GitHub shows it quickly.
+
+## The showcase GIFs
+
+`assets/new-clawds.gif` (the original sprites, named), `assets/colours.gif` (the sixteen session colours, walking) and `assets/playtime.gif` (football with goals, a skateboard, a dance, a sleepwalker) are drawn the same way by [`scripts/make-showcase.swift`](../scripts/make-showcase.swift), with the app's own walking legs, colours and ball physics. It writes the GIFs with ImageIO, so it needs no `ffmpeg`:
+
+```bash
+make showcase
+```
+
