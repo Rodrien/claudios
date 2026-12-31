@@ -58,6 +58,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Touch Bar does.
         DesktopPetController.shared.onTap = TouchBarController.shared.onTap
 
+        // Resting the pointer on a desktop Clawd shows what its session has
+        // spent so far, read from the session's transcript.
+        DesktopPetController.shared.usageCard = { [weak self] mascotId, reply in
+            guard let source = self?.registry.usageSource(forMascot: mascotId) else { return reply(nil) }
+            UsageTracker.shared.usage(transcript: source.transcript, agentId: source.agentId) { usage in
+                reply(UsageFormat.lines(title: source.title, usage: usage, isSubagent: source.agentId != nil))
+            }
+        }
+
         let menu = StatusMenu(hooks: .init(
             sessions: { [weak self] in self?.registry.sessions ?? [] },
             focus: { [weak self] mascotId in self?.focusSession(tappedMascot: mascotId) },
