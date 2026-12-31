@@ -37,7 +37,7 @@ Requirements:
 ### Download
 
 1. Download **[Clawd.dmg](../../releases/latest/download/Clawd.dmg)** from the [latest release](../../releases/latest), open it, and drag **Clawd** into **Applications**.
-2. Clawd is ad-hoc signed, not notarized by Apple, so macOS blocks the first launch. Open it once, then go to **System Settings › Privacy & Security** and click **Open Anyway**. Or clear the quarantine flag from Terminal:
+2. Versions after 0.3.0 are notarized by Apple and just open. For 0.3.0 and older, macOS blocks the first launch: open it once, then go to **System Settings › Privacy & Security** and click **Open Anyway**. Or clear the quarantine flag from Terminal:
    ```bash
    xattr -dr com.apple.quarantine /Applications/Clawd.app
    ```

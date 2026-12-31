@@ -11,6 +11,18 @@ SWIFT_FLAGS  := -c release $(foreach a,$(ARCHS),--arch $(a))
 VERSION      ?=
 BUILD_NUMBER ?=
 
+# SIGN_ID: whose signature goes on the app. "-" is ad-hoc: free, but macOS
+# warns about downloads. A real certificate turns on the hardened runtime,
+# which notarization requires. NOTARY_ARGS: notarytool credentials; when set,
+# `make dist` has Apple notarize the app and the DMG. See docs/signing.md.
+SIGN_ID      ?= -
+NOTARY_ARGS  ?=
+CODESIGN     := codesign --force --sign "$(SIGN_ID)"
+ifneq ($(SIGN_ID),-)
+CODESIGN     += --timestamp --options runtime
+endif
+NOTARIZE     := xcrun notarytool submit --wait --timeout 20m $(NOTARY_ARGS)
+
 PLISTBUDDY  := /usr/libexec/PlistBuddy
 
 # Sparkle (in-app updates), fetched by `swift build`. The XPC services are for
@@ -52,10 +64,10 @@ bundle: build
 	fi
 
 sign: bundle
-	codesign --sign - --force $(FRAMEWORKS)/Sparkle.framework/Versions/B/Autoupdate \
+	$(CODESIGN) $(FRAMEWORKS)/Sparkle.framework/Versions/B/Autoupdate \
 		$(FRAMEWORKS)/Sparkle.framework/Versions/B/Updater.app
-	codesign --sign - --force $(FRAMEWORKS)/Sparkle.framework
-	codesign --sign - --force $(BUNDLE_DIR)
+	$(CODESIGN) $(FRAMEWORKS)/Sparkle.framework
+	$(CODESIGN) --entitlements Clawd.entitlements $(BUNDLE_DIR)
 	@echo "Built $(BUNDLE_DIR) — run: open $(BUNDLE_DIR)"
 
 run: sign
@@ -69,11 +81,26 @@ check-version:
 dist: check-version sign
 	rm -rf $(DIST_DIR)
 	mkdir -p $(DIST_DIR)/dmg
+ifneq ($(NOTARY_ARGS),)
+	@# Notarize the app by itself first, so the copies in the DMG and the zip
+	@# both carry Apple's ticket and open offline.
+	ditto -c -k --sequesterRsrc --keepParent $(BUNDLE_DIR) $(DIST_DIR)/notarize.zip
+	$(NOTARIZE) $(DIST_DIR)/notarize.zip
+	rm $(DIST_DIR)/notarize.zip
+	xcrun stapler staple $(BUNDLE_DIR)
+endif
 	ditto $(BUNDLE_DIR) $(DIST_DIR)/dmg/$(BUNDLE_DIR)
 	ln -s /Applications $(DIST_DIR)/dmg/Applications
 	hdiutil create -volname "$(APP_NAME) $(VERSION)" -srcfolder $(DIST_DIR)/dmg \
 		-fs HFS+ -format UDZO -ov $(DIST_DIR)/$(APP_NAME).dmg
 	rm -rf $(DIST_DIR)/dmg
+ifneq ($(SIGN_ID),-)
+	codesign --force --sign "$(SIGN_ID)" --timestamp $(DIST_DIR)/$(APP_NAME).dmg
+endif
+ifneq ($(NOTARY_ARGS),)
+	$(NOTARIZE) $(DIST_DIR)/$(APP_NAME).dmg
+	xcrun stapler staple $(DIST_DIR)/$(APP_NAME).dmg
+endif
 	ditto -c -k --sequesterRsrc --keepParent $(BUNDLE_DIR) $(DIST_DIR)/$(APP_NAME).zip
 	cd $(DIST_DIR) && shasum -a 256 $(APP_NAME).dmg $(APP_NAME).zip > SHA256SUMS.txt
 	@echo "Installers in $(DIST_DIR)/:" && ls -lh $(DIST_DIR)

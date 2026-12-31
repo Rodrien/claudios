@@ -34,7 +34,7 @@ A build from source (`make`) has no update feed, so a release never replaces it.
 3. It downloads `Clawd.zip` and checks its EdDSA signature against the public key inside the running app (`SUPublicEDKey`) before unpacking. A changed or unsigned download is refused.
 4. It replaces the app and reopens it.
 
-Clawd is ad-hoc signed, so macOS treats every version as a new app for privacy permissions. After an update it may ask again whether Clawd may control Terminal or iTerm2 (see [Tap to jump](tap-to-jump.md)). A Developer ID certificate would fix that.
+Releases are also signed with a Developer ID and notarized by Apple (see [Signing and notarization](signing.md)), so macOS keeps Clawd's privacy permissions across updates.
 
 ## Release notes
 

@@ -19,6 +19,7 @@ This folder is an [Obsidian](https://obsidian.md) vault. In Obsidian, choose **O
 ## Setting up
 
 - [Auto updates](auto-updates.md): how Clawd updates itself, how to turn that off, and what a maintainer needs to publish a release.
+- [Signing and notarization](signing.md): signing Clawd with an Apple Developer account, on your Mac and in CI.
 - [Hook installation](hook-installation.md): the setup window's Install / Update / Remove Hooks, and how it treats your `settings.json`.
 - [Claude Code plugin](claude-code-plugin.md): installing the same hooks as a plugin instead, and why to use one route, not both.
 
