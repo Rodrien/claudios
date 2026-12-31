@@ -35,8 +35,6 @@ final class TouchBarController: MascotStage {
         tickInterval: 0.03
     )
 
-    /// Colour slot tints; see `MascotTroupe.hueAngles`.
-    static let hueAngles = MascotTroupe.hueAngles
 
     private var container: NSView?
     private var troupe: MascotTroupe?
@@ -231,7 +229,7 @@ final class TouchBarController: MascotStage {
     }
 
     private func log(_ message: String) {
-        FileHandle.standardOutput.write(Data("clawd-touchbar: \(message)\n".utf8))
+        FileHandle.standardOutput.write(Data("claudios: \(message)\n".utf8))
     }
 
     // MARK: - Heartbeat

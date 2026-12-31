@@ -13,11 +13,11 @@ struct UpdateControls {
     var checkNow: () -> Void
 }
 
-/// Keeps Clawd up to date from its GitHub releases, using Sparkle: a daily
+/// Keeps Claudios up to date from its GitHub releases, using Sparkle: a daily
 /// look at the feed (`SUFeedURL`), then Sparkle's own windows to download,
 /// verify, install and relaunch. See docs/auto-updates.md.
 ///
-/// Clawd has no Dock icon, so an update found in the background would open a
+/// Claudios has no Dock icon, so an update found in the background would open a
 /// window behind everything else. It waits in the menu bar instead, unless
 /// the menu bar icon is hidden.
 final class Updater: NSObject, SPUUpdaterDelegate, SPUStandardUserDriverDelegate {
@@ -101,8 +101,8 @@ final class Updater: NSObject, SPUUpdaterDelegate, SPUStandardUserDriverDelegate
 
     // MARK: - SPUUpdaterDelegate
 
-    /// An automatic update is downloaded and would install when Clawd quits.
-    /// Clawd rarely quits, so restart at the first quiet moment instead.
+    /// An automatic update is downloaded and would install when Claudios quits.
+    /// Claudios rarely quits, so restart at the first quiet moment instead.
     /// Quitting before then still installs it.
     func updater(
         _ updater: SPUUpdater, willInstallUpdateOnQuit item: SUAppcastItem,
@@ -131,6 +131,6 @@ final class Updater: NSObject, SPUUpdaterDelegate, SPUStandardUserDriverDelegate
     }
 
     private func log(_ message: String) {
-        FileHandle.standardOutput.write(Data("clawd-touchbar: \(message)\n".utf8))
+        FileHandle.standardOutput.write(Data("claudios: \(message)\n".utf8))
     }
 }

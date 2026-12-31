@@ -49,12 +49,12 @@ final class StatusMenu: NSObject, NSMenuDelegate {
             button.imagePosition = .imageLeading
             button.title = badge
         } else {
-            button.title = badge.isEmpty ? "Clawd" : "Clawd \(badge)"
+            button.title = badge.isEmpty ? "Claudios" : "Claudios \(badge)"
         }
         button.toolTip = switch attentionCount {
-        case 0: update.map { "Clawd: version \($0) is available" } ?? "Clawd"
-        case 1: "Clawd: a session needs your input"
-        default: "Clawd: \(attentionCount) sessions need your input"
+        case 0: update.map { "Claudios: version \($0) is available" } ?? "Claudios"
+        case 1: "Claudios: a session needs your input"
+        default: "Claudios: \(attentionCount) sessions need your input"
         }
     }
 
@@ -82,11 +82,11 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
         menu.addItem(.separator())
         if let version = hooks.waitingUpdate() {
-            menu.addItem(item("Update to Clawd \(version)…", action: #selector(showUpdate)))
+            menu.addItem(item("Update to Claudios \(version)…", action: #selector(showUpdate)))
         }
         menu.addItem(item("Settings…", action: #selector(showSettings), key: ","))
         menu.addItem(.separator())
-        menu.addItem(item("Quit Clawd", action: #selector(quit), key: "q"))
+        menu.addItem(item("Quit Claudios", action: #selector(quit), key: "q"))
     }
 
     // MARK: - Items
@@ -155,10 +155,10 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
     // MARK: - Images
 
-    /// A dot in the session's Touch Bar colour, hue-shifted with the same
-    /// filter and angle as its mascot so the two always match.
+    /// A dot in the session's colour, made with the same filters as its
+    /// mascot (`ClawdColor`) so the two always match.
     private func dot(slot: Int) -> NSImage {
-        let index = slot % TouchBarController.hueAngles.count
+        let index = slot % ClawdColor.palette.count
         if let cached = dotCache[index] { return cached }
         let size = NSSize(width: 10, height: 10)
         let base = NSImage(size: size, flipped: false) { rect in
@@ -167,18 +167,12 @@ final class StatusMenu: NSObject, NSMenuDelegate {
             return true
         }
         var image = base
-        let angle = TouchBarController.hueAngles[index]
-        if angle != 0,
-           let tiff = base.tiffRepresentation, let input = CIImage(data: tiff),
-           let filter = CIFilter(name: "CIHueAdjust") {
-            filter.setValue(input, forKey: kCIInputImageKey)
-            filter.setValue(angle, forKey: kCIInputAngleKey)
-            if let output = filter.outputImage {
-                let rep = NSCIImageRep(ciImage: output)
-                let shifted = NSImage(size: size)
-                shifted.addRepresentation(rep)
-                image = shifted
-            }
+        let color = ClawdColor.forSlot(index)
+        if !color.isOriginal, let tiff = base.tiffRepresentation, let input = CIImage(data: tiff) {
+            let rep = NSCIImageRep(ciImage: color.apply(to: input))
+            let shifted = NSImage(size: size)
+            shifted.addRepresentation(rep)
+            image = shifted
         }
         dotCache[index] = image
         return image

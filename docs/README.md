@@ -1,15 +1,15 @@
 ---
-aliases: [Home, Clawd docs]
+aliases: [Home, Claudios docs]
 tags: [index]
 ---
 
-# Clawd docs
+# Claudios docs
 
 The longer guides behind the [project README](../README.md): what each feature does, how it works inside, and what to check when it doesn't.
 
 This folder is an [Obsidian](https://obsidian.md) vault. In Obsidian, choose **Open folder as vault** and pick `docs/`. The notes are plain Markdown with relative links, so they read just as well on GitHub or in an editor.
 
-## Using Clawd
+## Using Claudios
 
 - [Tap to jump](tap-to-jump.md): tapping a Clawd, or its row in the menu, takes you to that session's terminal. In Orca it opens the session's own pane; in Terminal and iTerm2, its tab.
 - [Desktop pet](desktop-pet.md): Clawds walking along or beside the Dock, on any Mac, at the size you choose.
@@ -18,8 +18,8 @@ This folder is an [Obsidian](https://obsidian.md) vault. In Obsidian, choose **O
 
 ## Setting up
 
-- [Auto updates](auto-updates.md): how Clawd updates itself, how to turn that off, and what a maintainer needs to publish a release.
-- [Signing and notarization](signing.md): signing Clawd with an Apple Developer account, on your Mac and in CI.
+- [Auto updates](auto-updates.md): how Claudios updates itself, how to turn that off, and what a maintainer needs to publish a release.
+- [Signing and notarization](signing.md): signing Claudios with an Apple Developer account, on your Mac and in CI.
 - [Hook installation](hook-installation.md): the setup window's Install / Update / Remove Hooks, and how it treats your `settings.json`.
 - [Claude Code plugin](claude-code-plugin.md): installing the same hooks as a plugin instead, and why to use one route, not both.
 

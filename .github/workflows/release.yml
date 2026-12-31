@@ -2,8 +2,8 @@ name: Build & Release
 
 # Every push and PR: run the tests and build the universal installer (kept as
 # a workflow artifact). Pushing a tag like v0.2.0 also publishes a GitHub
-# Release with Clawd.dmg, Clawd.zip and SHA256SUMS.txt attached, plus
-# appcast.xml, the signed feed installed Clawds update from. That needs the
+# Release with Claudios.dmg, Claudios.zip and SHA256SUMS.txt attached, plus
+# appcast.xml, the signed feed installed copies update from. That needs the
 # SPARKLE_PRIVATE_KEY secret (docs/auto-updates.md).
 #
 # Tags, and runs started by hand, are signed with a Developer ID certificate
@@ -53,7 +53,7 @@ jobs:
             version="${base}-dev.${GITHUB_SHA::7}"
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "Building Clawd $version"
+          echo "Building Claudios $version"
 
       - name: Set up Developer ID signing
         if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
@@ -80,11 +80,11 @@ jobs:
           # Lets codesign use the key without a prompt nobody can answer.
           security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" > /dev/null
 
-          xcrun notarytool store-credentials clawd --keychain "$keychain" \
+          xcrun notarytool store-credentials claudios --keychain "$keychain" \
             --apple-id "$APPLE_ID" --password "$APPLE_APP_PASSWORD" --team-id "$APPLE_TEAM_ID"
           {
             echo "SIGN_ID=Developer ID Application"
-            echo "NOTARY_ARGS=--keychain-profile clawd --keychain $keychain"
+            echo "NOTARY_ARGS=--keychain-profile claudios --keychain $keychain"
           } >> "$GITHUB_ENV"
 
       # Sparkle compares BUILD_NUMBER, not the version, to tell which build is
@@ -99,18 +99,18 @@ jobs:
 
       - name: Verify bundle
         run: |
-          lipo Clawd.app/Contents/MacOS/Clawd -verify_arch arm64 x86_64
-          codesign --verify --deep --strict --verbose=2 Clawd.app
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Clawd.app/Contents/Info.plist)" \
+          lipo Claudios.app/Contents/MacOS/Claudios -verify_arch arm64 x86_64
+          codesign --verify --deep --strict --verbose=2 Claudios.app
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Claudios.app/Contents/Info.plist)" \
             = "${{ steps.version.outputs.version }}"
-          hdiutil verify dist/Clawd.dmg
+          hdiutil verify dist/Claudios.dmg
 
       - name: Verify notarization
         if: env.NOTARY_ARGS != ''
         run: |
-          xcrun stapler validate Clawd.app
-          xcrun stapler validate dist/Clawd.dmg
-          spctl --assess --type execute --verbose=2 Clawd.app
+          xcrun stapler validate Claudios.app
+          xcrun stapler validate dist/Claudios.dmg
+          spctl --assess --type execute --verbose=2 Claudios.app
 
       - name: Remove signing keychain
         if: always()
@@ -118,7 +118,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: Clawd-${{ steps.version.outputs.version }}
+          name: Claudios-${{ steps.version.outputs.version }}
           path: dist/
           if-no-files-found: error
 
@@ -135,7 +135,7 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          pattern: Clawd-*
+          pattern: Claudios-*
           path: dist
           merge-multiple: true
 
@@ -163,18 +163,20 @@ jobs:
           cat >> notes.md <<'EOF'
           ## Install
 
-          1. Download **Clawd.dmg** below, open it, and drag **Clawd** into **Applications**.
+          1. Download **Claudios.dmg** below, open it, and drag **Claudios** into **Applications**.
           2. Open it and follow the setup window to add the Claude Code hooks.
 
-          Already have Clawd 0.4.0 or newer? It updates itself: **Settings › General › Check Now**.
+          Already have Claudios 0.4.0 or newer? It updates itself: **Settings › General › Check Now**.
+
+          **Coming from Clawd 0.3.0 or earlier?** Quit it and delete `Clawd.app` from Applications first. Your settings and hooks carry over.
 
           Universal binary for Apple silicon and Intel, macOS 13 or newer. Checksums are in `SHA256SUMS.txt`.
           EOF
           prerelease=()
           [[ "$TAG" == *-* ]] && prerelease=(--prerelease)
-          gh release create "$TAG" dist/Clawd.dmg dist/Clawd.zip dist/SHA256SUMS.txt dist/appcast.xml \
+          gh release create "$TAG" dist/Claudios.dmg dist/Claudios.zip dist/SHA256SUMS.txt dist/appcast.xml \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Clawd ${TAG#v}" \
+            --title "Claudios ${TAG#v}" \
             --notes-file notes.md \
             --generate-notes \
             --verify-tag \

@@ -82,7 +82,7 @@ final class HookSetupPanel: NSView {
         switch status {
         case .notInstalled where pluginEnabled:
             return Presentation(installTitle: "Install Hooks", installEnabled: true, removeEnabled: false,
-                                message: "✓ The Clawd plugin for Claude Code is enabled and brings these hooks with it, so there's nothing to install here.",
+                                message: "✓ The Claudios plugin for Claude Code is enabled and brings these hooks with it, so there's nothing to install here.",
                                 tone: .good)
         case .partial where pluginEnabled, .installed where pluginEnabled:
             return Presentation(installTitle: status == .installed ? "Hooks Installed" : "Update Hooks",
@@ -90,18 +90,18 @@ final class HookSetupPanel: NSView {
                                 message: duplicateWarning, tone: .warning)
         case .notInstalled:
             return Presentation(installTitle: "Install Hooks", installEnabled: true, removeEnabled: false,
-                                message: "Adds Clawd to \(total) events in ~/.claude/settings.json. Your other hooks and settings stay as they are, and a backup is saved next to the file first.",
+                                message: "Adds Claudios to \(total) events in ~/.claude/settings.json. Your other hooks and settings stay as they are, and a backup is saved next to the file first.",
                                 tone: .neutral)
         case .partial(let missing, let outdated):
             return Presentation(installTitle: "Update Hooks", installEnabled: true, removeEnabled: true,
                                 message: partialStatusText(missing: missing, outdated: outdated), tone: .warning)
         case .installed:
             return Presentation(installTitle: "Hooks Installed", installEnabled: false, removeEnabled: true,
-                                message: "✓ Clawd's hooks are installed on all \(total) events.", tone: .good)
+                                message: "✓ Claudios's hooks are installed on all \(total) events.", tone: .good)
         }
     }
 
-    static let duplicateWarning = "The Clawd plugin for Claude Code is enabled and brings the same hooks, so every event reaches Clawd twice. Click Remove Hooks: the plugin is enough."
+    static let duplicateWarning = "The Claudios plugin for Claude Code is enabled and brings the same hooks, so every event reaches Claudios twice. Click Remove Hooks: the plugin is enough."
 
     static func partialStatusText(missing: [String], outdated: [String]) -> String {
         var parts: [String] = []
@@ -110,7 +110,7 @@ final class HookSetupPanel: NSView {
         }
         if !missing.isEmpty { parts.append("missing on \(events(missing))") }
         if !outdated.isEmpty { parts.append("outdated on \(events(outdated))") }
-        return "Clawd's hooks are " + parts.joined(separator: "; ") + ". Update to fix them."
+        return "Claudios's hooks are " + parts.joined(separator: "; ") + ". Update to fix them."
     }
 
     // MARK: - Actions
@@ -118,8 +118,8 @@ final class HookSetupPanel: NSView {
     @objc private func installTapped() {
         if (try? HookInstaller.load()).map(HookInstaller.pluginEnabled(in:)) == true {
             let alert = NSAlert()
-            alert.messageText = "The Clawd plugin is already enabled"
-            alert.informativeText = "The plugin \(HookInstaller.pluginId) brings the same hooks. Installing them in settings.json as well sends every event twice. Clawd skips the copies, but you only need one of the two."
+            alert.messageText = "The Claudios plugin is already enabled"
+            alert.informativeText = "The plugin \(HookInstaller.pluginId) brings the same hooks. Installing them in settings.json as well sends every event twice. Claudios skips the copies, but you only need one of the two."
             alert.addButton(withTitle: "Cancel")
             alert.addButton(withTitle: "Install Anyway")
             guard alert.runModal() == .alertSecondButtonReturn else { return }
@@ -137,15 +137,15 @@ final class HookSetupPanel: NSView {
 
     @objc private func removeTapped() {
         let alert = NSAlert()
-        alert.messageText = "Remove Clawd's hooks?"
-        alert.informativeText = "Clawd's entries come out of ~/.claude/settings.json and it stops reacting to Claude Code. Your other hooks stay. A backup is saved first."
+        alert.messageText = "Remove Claudios's hooks?"
+        alert.informativeText = "Claudios's entries come out of ~/.claude/settings.json and it stops reacting to Claude Code. Your other hooks stay. A backup is saved first."
         alert.addButton(withTitle: "Remove")
         alert.addButton(withTitle: "Cancel")
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         do {
             let backup = try HookInstaller.uninstall()
             refresh()
-            var message = "Removed. Clawd won't hear from Claude Code until you install them again."
+            var message = "Removed. Claudios won't hear from Claude Code until you install them again."
             if let backup { message += " Backup: \(backup.lastPathComponent)" }
             show(message, tone: .neutral)
         } catch {

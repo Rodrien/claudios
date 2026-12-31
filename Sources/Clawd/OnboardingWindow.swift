@@ -60,7 +60,7 @@ final class OnboardingWindow: NSWindowController {
         let frame = NSRect(x: 0, y: 0, width: 560, height: 640)
         let style: NSWindow.StyleMask = [.titled, .closable]
         let window = NSWindow(contentRect: frame, styleMask: style, backing: .buffered, defer: false)
-        window.title = "clawd-touchbar — one more step"
+        window.title = "Claudios — one more step"
         window.isReleasedWhenClosed = false
         window.center()
         self.init(window: window)
@@ -94,7 +94,7 @@ final class OnboardingWindow: NSWindowController {
         content.addSubview(heading)
 
         let body = NSTextField(wrappingLabelWithString:
-            "Clawd listens to Claude Code through hooks in ~/.claude/settings.json. Install them below, then send a message in any claude session. Clawd will react, and this window will confirm the connection.")
+            "Claudios listens to Claude Code through hooks in ~/.claude/settings.json. Install them below, then send a message in any claude session. Claudios will react, and this window will confirm the connection.")
         body.font = NSFont.systemFont(ofSize: 13)
         body.textColor = .secondaryLabelColor
         body.frame = NSRect(x: 24, y: 534, width: 512, height: 50)
@@ -277,7 +277,7 @@ final class OnboardingWindow: NSWindowController {
         if !UserDefaults.standard.bool(forKey: OnboardingWindow.userDefaultsKey) {
             UserDefaults.standard.set(true, forKey: OnboardingWindow.userDefaultsKey)
         }
-        statusLabel.stringValue = "✓ Connected! Clawd is now reacting to Claude Code."
+        statusLabel.stringValue = "✓ Connected! Claudios is now reacting to Claude Code."
         statusLabel.textColor = .systemGreen
         dismissButton.isHidden = false
     }

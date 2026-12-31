@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -25 45 45" width="500" height="500">
+  <!-- Original to clawd-touchbar: sleepwalking with a teddy bear tucked
+       under one arm, the other held out in front, feet shuffling and z's
+       floating up. Loops every 2.4 s. -->
+  <defs>
+    <style>
+      .sway { transform-origin: 7.5px 15px; animation: sway 2.4s infinite ease-in-out; }
+      .legs-a { animation: step-a 1.2s infinite steps(1, end); }
+      .legs-b { animation: step-b 1.2s infinite steps(1, end); }
+      .arm-r { transform-origin: 13px 8px; animation: reach 2.4s infinite ease-in-out; }
+      .z { opacity: 0; }
+      .z1 { animation: float 2.4s infinite linear; }
+      .z2 { animation: float 2.4s infinite linear; animation-delay: -1.2s; }
+
+      @keyframes sway {
+        0%, 100% { transform: rotate(3deg); }
+        50% { transform: rotate(-3deg); }
+      }
+      @keyframes step-a { 0% { transform: translateY(-1px); } 50% { transform: translateY(0); } }
+      @keyframes step-b { 0% { transform: translateY(0); } 50% { transform: translateY(-1px); } }
+      @keyframes reach {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-0.5px); }
+      }
+      @keyframes float {
+        0%   { transform: translate(-6px, 4px) scale(0.6); opacity: 0; }
+        15%  { opacity: 0.9; }
+        50%  { transform: translate(-8px, 0px) scale(0.9); }
+        85%  { opacity: 0.7; }
+        100% { transform: translate(-6px, -4px) scale(1.1); opacity: 0; }
+      }
+    </style>
+    <g id="pixel-z">
+      <rect x="0" y="0" width="4" height="1"/>
+      <rect x="2" y="1" width="1" height="1"/>
+      <rect x="1" y="2" width="1" height="1"/>
+      <rect x="0" y="3" width="4" height="1"/>
+    </g>
+  </defs>
+
+  <g class="z z1" fill="#90A4AE"><use href="#pixel-z"/></g>
+  <g class="z z2" fill="#CFD8DC"><use href="#pixel-z"/></g>
+
+  <g class="sway">
+    <g fill="#DE886D">
+      <g class="legs-a">
+        <rect x="3" y="12" width="1" height="3"/>
+        <rect x="9" y="12" width="1" height="3"/>
+      </g>
+      <g class="legs-b">
+        <rect x="5" y="12" width="1" height="3"/>
+        <rect x="11" y="12" width="1" height="3"/>
+      </g>
+    </g>
+    <rect x="2" y="6" width="11" height="7" fill="#DE886D"/>
+    <!-- Teddy bear, hugged against his left side -->
+    <g>
+      <rect x="-3" y="8" width="1.5" height="1.5" fill="#8D6E63"/>
+      <rect x="0.5" y="8" width="1.5" height="1.5" fill="#8D6E63"/>
+      <rect x="-2.5" y="9" width="4" height="3" fill="#A1887F"/>
+      <rect x="-2" y="12" width="3" height="2.5" fill="#8D6E63"/>
+      <rect x="-1.5" y="10" width="0.7" height="0.7" fill="#3E2723"/>
+      <rect x="0" y="10" width="0.7" height="0.7" fill="#3E2723"/>
+      <rect x="-1" y="11" width="1" height="0.6" fill="#3E2723"/>
+    </g>
+    <!-- Left arm wrapped round the bear -->
+    <rect x="0" y="11" width="2" height="2" fill="#DE886D"/>
+    <!-- Right arm out in front -->
+    <g class="arm-r"><rect x="13" y="7" width="3" height="2" fill="#DE886D"/></g>
+    <!-- Shut eyes -->
+    <g fill="#000000">
+      <rect x="3.5" y="9" width="2" height="0.5"/>
+      <rect x="9.5" y="9" width="2" height="0.5"/>
+    </g>
+  </g>
+</svg>

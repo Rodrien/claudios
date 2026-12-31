@@ -2,8 +2,12 @@
 import PackageDescription
 
 let package = Package(
-    name: "Clawd",
+    name: "Claudios",
     platforms: [.macOS(.v13)],
+    products: [
+        // The app is called Claudios; the module keeps the mascot's name.
+        .executable(name: "Claudios", targets: ["Clawd"])
+    ],
     dependencies: [
         // In-app updates. See docs/auto-updates.md.
         .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.8.0"),

@@ -45,7 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         HookListener.shared.onEvent = { [weak self] event, context in
             let who = context.agentId.map { "\(context.sessionId.prefix(8))/\($0.prefix(8))" }
                 ?? String(context.sessionId.prefix(8))
-            FileHandle.standardOutput.write(Data("clawd-touchbar: hook -> \(event.name) [\(who)]\n".utf8))
+            FileHandle.standardOutput.write(Data("claudios: hook -> \(event.name) [\(who)]\n".utf8))
             self?.registry.handle(event: event, context: context)
         }
         HookListener.shared.start()
@@ -60,6 +60,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Touch Bar does.
         DesktopPetController.shared.onTap = TouchBarController.shared.onTap
 
+        // Resting the pointer on a desktop Clawd shows what its session has
+        // spent so far, read from the session's transcript.
+        DesktopPetController.shared.usageCard = { [weak self] mascotId, reply in
+            guard let source = self?.registry.usageSource(forMascot: mascotId) else { return reply(nil) }
+            UsageTracker.shared.usage(transcript: source.transcript, agentId: source.agentId) { usage in
+                reply(UsageFormat.lines(title: source.title, usage: usage, isSubagent: source.agentId != nil))
+            }
+        }
+
         let menu = StatusMenu(hooks: .init(
             sessions: { [weak self] in self?.registry.sessions ?? [] },
             focus: { [weak self] mascotId in self?.focusSession(tappedMascot: mascotId) },
@@ -73,7 +82,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         updater = Updater(hooks: .init(
             canRemindInMenuBar: { [weak self] in self?.menuBarOn ?? false },
-            // Clawd forgets its sessions when it restarts, and is only the
+            // Claudios forgets its sessions when it restarts, and is only the
             // active app while one of its windows is in use.
             canRestart: { [weak self] in self?.registry.sessions.isEmpty == true && !NSApp.isActive },
             onChange: { [weak self] in self?.refreshStatusMenu() }
@@ -85,7 +94,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if OnboardingWindow.shouldShowOnLaunch() {
             showOnboarding()
             FileHandle.standardOutput.write(Data(
-                "clawd-touchbar: first launch — onboarding window shown.\n".utf8
+                "claudios: first launch — onboarding window shown.\n".utf8
             ))
         }
 
@@ -103,7 +112,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         registry.stop()
         TouchBarController.shared.cleanup()
         DesktopPetController.shared.uninstall()
-        FileHandle.standardOutput.write(Data("clawd-touchbar: shutting down.\n".utf8))
+        FileHandle.standardOutput.write(Data("claudios: shutting down.\n".utf8))
     }
 
     /// Opening Clawd again while it runs (from Applications, Spotlight or
@@ -155,6 +164,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         applyDesktopPet()
     }
 
+    private func setDesktopPetSide(_ side: DesktopPetSide) {
+        guard side != Preferences.desktopPetSide else { return }
+        Preferences.desktopPetSide = side
+        applyDesktopPet()
+    }
+
     private func setDesktopPetSize(_ size: DesktopPetSize) {
         guard size != Preferences.desktopPetSize else { return }
         Preferences.desktopPetSize = size
@@ -172,7 +187,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if !touchBarOn { stopDemoCycle() }
             return
         }
-        if pet.install(placement: placement, size: Preferences.desktopPetSize) {
+        if pet.install(placement: placement, side: Preferences.desktopPetSide, size: Preferences.desktopPetSize) {
             registry.syncStage()
         }
     }
@@ -182,7 +197,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func log(_ message: String) {
-        FileHandle.standardOutput.write(Data("clawd-touchbar: \(message)\n".utf8))
+        FileHandle.standardOutput.write(Data("claudios: \(message)\n".utf8))
     }
 
     /// Bring the terminal (pane, tab) hosting the tapped mascot's session to
@@ -196,7 +211,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // off the main thread.
         DispatchQueue.global(qos: .userInitiated).async {
             let result = SessionFocuser.focus(target)
-            FileHandle.standardOutput.write(Data("clawd-touchbar: focus \(result) for \(target.cwd)\n".utf8))
+            FileHandle.standardOutput.write(Data("claudios: focus \(result) for \(target.cwd)\n".utf8))
         }
     }
 
@@ -210,6 +225,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             setShowInMenuBar: { [weak self] on in self?.setShowInMenuBar(on) },
             desktopPet: { Preferences.desktopPetPlacement },
             setDesktopPet: { [weak self] placement in self?.setDesktopPet(placement) },
+            desktopPetSide: { Preferences.desktopPetSide },
+            setDesktopPetSide: { [weak self] side in self?.setDesktopPetSide(side) },
             desktopPetSize: { Preferences.desktopPetSize },
             setDesktopPetSize: { [weak self] size in self?.setDesktopPetSize(size) },
             updates: updater?.controls,
@@ -240,14 +257,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         demoTimer?.invalidate()
         demoTimer = nil
         registry.syncStage()
-        FileHandle.standardOutput.write(Data("clawd-touchbar: demo cycle stopped.\n".utf8))
+        FileHandle.standardOutput.write(Data("claudios: demo cycle stopped.\n".utf8))
     }
 
     private func startDemoCycle() {
         guard demoTimer == nil,
               touchBarOn || DesktopPetController.shared.isInstalled else { return }
         FileHandle.standardOutput.write(Data(
-            "clawd-touchbar: CLAWD_DEMO_CYCLE set — cycling all 8 states every 2s.\n".utf8
+            "claudios: CLAWD_DEMO_CYCLE set — cycling all 8 states every 2s.\n".utf8
         ))
         let timer = Timer(timeInterval: 2.0, repeats: true) { [weak self] _ in
             guard let self = self else { return }
@@ -256,7 +273,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             TouchBarController.shared.setAll(state: state)
             DesktopPetController.shared.setAll(state: state)
             FileHandle.standardOutput.write(Data(
-                "clawd-touchbar: demo -> \(state.rawValue)\n".utf8
+                "claudios: demo -> \(state.rawValue)\n".utf8
             ))
         }
         RunLoop.main.add(timer, forMode: .common)

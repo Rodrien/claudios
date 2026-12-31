@@ -1,4 +1,4 @@
-APP_NAME    := Clawd
+APP_NAME    := Claudios
 BUNDLE_DIR  := $(APP_NAME).app
 SPRITES_SRC := Resources/sprites
 DIST_DIR    := dist
@@ -30,7 +30,7 @@ PLISTBUDDY  := /usr/libexec/PlistBuddy
 SPARKLE     := .build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework
 FRAMEWORKS  := $(BUNDLE_DIR)/Contents/Frameworks
 
-.PHONY: all build bundle sign run dist demo check-version clean
+.PHONY: all build bundle sign run dist demo showcase check-version clean
 
 all: sign
 
@@ -67,7 +67,7 @@ sign: bundle
 	$(CODESIGN) $(FRAMEWORKS)/Sparkle.framework/Versions/B/Autoupdate \
 		$(FRAMEWORKS)/Sparkle.framework/Versions/B/Updater.app
 	$(CODESIGN) $(FRAMEWORKS)/Sparkle.framework
-	$(CODESIGN) --entitlements Clawd.entitlements $(BUNDLE_DIR)
+	$(CODESIGN) --entitlements Claudios.entitlements $(BUNDLE_DIR)
 	@echo "Built $(BUNDLE_DIR) — run: open $(BUNDLE_DIR)"
 
 run: sign
@@ -77,7 +77,7 @@ check-version:
 	@test -n "$(VERSION)" || { echo "usage: make dist VERSION=1.2.3 [ARCHS=\"arm64 x86_64\"]"; exit 1; }
 
 # Downloadable installers: a drag-to-Applications DMG and a zip, with stable
-# file names so releases/latest/download/Clawd.dmg always points at the newest.
+# file names so releases/latest/download/Claudios.dmg always points at the newest.
 dist: check-version sign
 	rm -rf $(DIST_DIR)
 	mkdir -p $(DIST_DIR)/dmg
@@ -121,3 +121,14 @@ demo:
 		-filter_complex "split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" \
 		assets/demo.gif
 	rm $(DEMO_DIR)/frames.bgra
+
+# GIFs of the newer Clawds (assets/new-clawds.gif, colours.gif, playtime.gif),
+# drawn from the app's sprites. No ffmpeg needed. See assets/RECORDING.md.
+SHOWCASE_DIR     := .build/showcase
+SHOWCASE_SOURCES := scripts/make-showcase.swift $(addprefix Sources/Clawd/,SpriteFrames.swift ClawdHead.swift \
+                    Hat.swift Headgear.swift Outfit.swift Preferences.swift WalkingLegs.swift ClawdColor.swift \
+                    MascotPlay.swift ClawdState.swift)
+showcase:
+	mkdir -p $(SHOWCASE_DIR)
+	swiftc -O -parse-as-library -o $(SHOWCASE_DIR)/make-showcase $(SHOWCASE_SOURCES)
+	$(SHOWCASE_DIR)/make-showcase .

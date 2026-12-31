@@ -68,7 +68,7 @@ final class HookInstallerTests: XCTestCase {
     func testPartialStatusText_summarisesAllEvents() {
         let all = OnboardingWindow.handledEvents
         XCTAssertEqual(HookSetupPanel.partialStatusText(missing: [], outdated: all),
-                       "Clawd's hooks are outdated on all \(all.count) events. Update to fix them.")
+                       "Claudios's hooks are outdated on all \(all.count) events. Update to fix them.")
         XCTAssertTrue(HookSetupPanel.partialStatusText(missing: ["Stop"], outdated: []).contains("missing on Stop"))
     }
 
@@ -76,10 +76,12 @@ final class HookInstallerTests: XCTestCase {
 
     func testPluginEnabled() {
         XCTAssertFalse(HookInstaller.pluginEnabled(in: [:]))
-        XCTAssertFalse(HookInstaller.pluginEnabled(in: ["enabledPlugins": ["clawd@clawd-touchbar": false]]))
+        XCTAssertFalse(HookInstaller.pluginEnabled(in: ["enabledPlugins": ["clawd@claudios": false]]))
         XCTAssertFalse(HookInstaller.pluginEnabled(in: ["enabledPlugins": ["other@market": true]]))
         XCTAssertFalse(HookInstaller.pluginEnabled(in: ["enabledPlugins": "nope"]))
-        XCTAssertTrue(HookInstaller.pluginEnabled(in: ["enabledPlugins": ["clawd@clawd-touchbar": true]]))
+        XCTAssertTrue(HookInstaller.pluginEnabled(in: ["enabledPlugins": ["clawd@claudios": true]]))
+        XCTAssertTrue(HookInstaller.pluginEnabled(in: ["enabledPlugins": ["clawd@clawd-touchbar": true]]),
+                      "installs from before the rename still count")
     }
 
     // MARK: - Install

@@ -1,4 +1,4 @@
-# Contributing to Clawd
+# Contributing to Claudios
 
 Thanks for helping out. Fixes, features, sprites and docs are all welcome. For anything big, open a draft pull request early so we can agree on the approach before you build it all.
 
@@ -7,12 +7,12 @@ Thanks for helping out. Fixes, features, sprites and docs are all welcome. For a
 You need macOS 13 or newer and the Command Line Tools (`xcode-select --install`).
 
 ```bash
-git clone https://github.com/Rodrien/clawd-touchbar.git
-cd clawd-touchbar
+git clone https://github.com/Rodrien/claudios.git
+cd claudios
 make run
 ```
 
-`make` on its own builds `Clawd.app` without launching it. The first build downloads [Sparkle](https://sparkle-project.org), which handles [updates](docs/auto-updates.md); builds from source never update themselves. Quit any Clawd that's already running first, since both would listen on port 53777.
+`make` on its own builds `Claudios.app` without launching it. The first build downloads [Sparkle](https://sparkle-project.org), which handles [updates](docs/auto-updates.md); builds from source never update themselves. Quit any Claudios that's already running first, since both would listen on port 53777.
 
 Two environment variables help when trying things out:
 
@@ -70,10 +70,10 @@ Tests can't see the Touch Bar, the menu bar or the Dock. If you change something
 
 ## Pull requests
 
-Open pull requests against `main` in [Rodrien/clawd-touchbar](https://github.com/Rodrien/clawd-touchbar). GitHub may suggest the upstream repo, `b-barri/clawd-touchbar`, as the base, so check it before you submit.
+Open pull requests against `main` in [Rodrien/claudios](https://github.com/Rodrien/claudios). GitHub may suggest the upstream repo, `b-barri/clawd-touchbar`, as the base, so check it before you submit.
 
 - Keep each pull request to one topic.
-- Title it like a commit: `feat: ...`, `fix: ...`. Users read the titles of `feat`, `fix` and `perf` pull requests as release notes when Clawd offers an update, so say what changes for them. See [Release notes](docs/auto-updates.md#release-notes).
+- Title it like a commit: `feat: ...`, `fix: ...`. Users read the titles of `feat`, `fix` and `perf` pull requests as release notes when Claudios offers an update, so say what changes for them. See [Release notes](docs/auto-updates.md#release-notes).
 - Say what changed, why, and how you tested it, including the Mac you used and whether it has a Touch Bar.
 - Add a screenshot or recording for visible changes.
 - Update the [README](README.md) and the guides in [`docs/`](docs/README.md) when behaviour changes. The conventions for guides are in [Writing notes here](docs/README.md#writing-notes-here).
@@ -86,4 +86,4 @@ Open pull requests against `main` in [Rodrien/clawd-touchbar](https://github.com
 
 ## License
 
-Clawd is licensed under [AGPL-3.0](LICENSE), and contributions are accepted under the same license.
+Claudios is licensed under [AGPL-3.0](LICENSE), and contributions are accepted under the same license.

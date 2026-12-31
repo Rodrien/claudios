@@ -60,7 +60,7 @@ final class SpriteFramesTests: XCTestCase {
 
     func testDecode_everyBundledSprite() throws {
         let urls = try allSprites()
-        XCTAssertEqual(urls.count, 16)
+        XCTAssertEqual(urls.count, 25)
         for url in urls {
             guard let frames = SpriteFrames.decode(url: url) else {
                 XCTFail("could not decode \(url.lastPathComponent)"); continue
@@ -218,12 +218,35 @@ final class SpriteFramesTests: XCTestCase {
     func testAnimator_poolsStillRoundRobin() throws {
         let animator = try animator(NSImageView(), cache: SpriteFrameCache())
         var sizes: [NSSize] = []
-        for _ in 0..<3 {
+        for _ in 0..<4 {
             animator.set(state: .sleeping, animated: false)
             sizes.append(animator.currentSpriteSize)
         }
-        // sleeping/: clawd-dozing (112x52), clawd-sleeping (118x134), sorted by name.
-        XCTAssertEqual(sizes, [NSSize(width: 112, height: 52), NSSize(width: 118, height: 134), NSSize(width: 112, height: 52)])
+        // sleeping/, sorted by name: clawd-dozing (112x52), clawd-sleepwalking-teddy
+        // (164x124), clawd-sleepwalking (149x124).
+        XCTAssertEqual(sizes, [NSSize(width: 112, height: 52), NSSize(width: 164, height: 124),
+                               NSSize(width: 149, height: 124), NSSize(width: 112, height: 52)])
+    }
+
+    func testAnimator_showsPlaySpritesByPath_thenStatesAgain() throws {
+        let animator = try animator(NSImageView(), cache: SpriteFrameCache())
+        animator.set(state: .idle, animated: false)
+        animator.set(sprite: MascotPlay.skateSprite)
+        XCTAssertEqual(animator.currentSpriteSize, NSSize(width: 150, height: 75))
+        animator.set(sprite: MascotPlay.danceSprite)
+        XCTAssertEqual(animator.currentSpriteSize, NSSize(width: 169, height: 116))
+        animator.set(sprite: MascotPlay.celebrationSprite)
+        XCTAssertEqual(animator.currentSpriteSize, NSSize(width: 160, height: 116))
+        animator.set(state: .sleeping, animated: false)
+        XCTAssertEqual(animator.currentSpriteSize, NSSize(width: 112, height: 52))
+    }
+
+    func testAnimator_searchToolsShowTheMagnifyingGlass() throws {
+        let animator = try animator(NSImageView(), cache: SpriteFrameCache())
+        for tool in ["Grep", "Glob", "WebSearch", "WebFetch"] {
+            animator.set(state: .working, tool: tool, animated: false)
+            XCTAssertEqual(animator.currentSpriteSize, NSSize(width: 150, height: 75), tool)
+        }
     }
 }
 #endif

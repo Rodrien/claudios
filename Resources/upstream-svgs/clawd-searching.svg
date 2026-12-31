@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -25 45 45" width="500" height="500">
+  <!-- Original to clawd-touchbar: searching with a magnifying glass, swept
+       from side to side, eyes following it; a sparkle when something turns
+       up. Loops every 2.4 s. Used for Grep, Glob and web searches. -->
+  <defs>
+    <style>
+      .glass { animation: sweep 2.4s infinite ease-in-out; }
+      .eyes { animation: follow 2.4s infinite ease-in-out; }
+      .body { animation: lean 2.4s infinite ease-in-out; transform-origin: 7.5px 15px; }
+      .glint { opacity: 0; animation: glint 2.4s infinite steps(1, end); }
+
+      @keyframes sweep {
+        0%, 100% { transform: translate(-6px, 2px); }
+        45%, 55% { transform: translate(0px, 1px); }
+      }
+      @keyframes follow {
+        0%, 100% { transform: translateX(-1px); }
+        45%, 55% { transform: translateX(0.5px); }
+      }
+      @keyframes lean {
+        0%, 100% { transform: rotate(-3deg); }
+        45%, 55% { transform: rotate(2deg); }
+      }
+      @keyframes glint {
+        0%, 44% { opacity: 0; }
+        46%, 54% { opacity: 1; }
+        56%, 100% { opacity: 0; }
+      }
+    </style>
+  </defs>
+
+  <g fill="#DE886D">
+    <rect x="3" y="12" width="1" height="3"/>
+    <rect x="5" y="12" width="1" height="3"/>
+    <rect x="9" y="12" width="1" height="3"/>
+    <rect x="11" y="12" width="1" height="3"/>
+  </g>
+  <g class="body">
+    <rect x="2" y="6" width="11" height="7" fill="#DE886D"/>
+    <rect x="0" y="9" width="2" height="2" fill="#DE886D"/>
+    <g class="eyes" fill="#000000">
+      <rect x="4" y="8" width="1" height="2"/>
+      <rect x="10" y="8" width="1" height="2"/>
+    </g>
+    <g class="glass">
+      <!-- Hand -->
+      <rect x="13" y="9" width="2" height="2" fill="#DE886D"/>
+      <!-- Handle -->
+      <rect x="15" y="10.5" width="1" height="1" fill="#8D6E63"/>
+      <rect x="16" y="11.5" width="1" height="1" fill="#8D6E63"/>
+      <!-- Lens: a pixel ring with glass inside -->
+      <g fill="#78909C">
+        <rect x="15" y="6" width="3" height="1"/>
+        <rect x="15" y="10" width="3" height="1"/>
+        <rect x="14" y="7" width="1" height="3"/>
+        <rect x="18" y="7" width="1" height="3"/>
+      </g>
+      <rect x="15" y="7" width="3" height="3" fill="#B3E5FC" opacity="0.75"/>
+      <rect x="15" y="7" width="1" height="1" fill="#FFFFFF"/>
+      <!-- Found it! -->
+      <g class="glint" fill="#FFD54F">
+        <rect x="19.5" y="4.5" width="1" height="1"/>
+        <rect x="19.5" y="2.5" width="1" height="1"/>
+        <rect x="18.5" y="3.5" width="1" height="1"/>
+        <rect x="20.5" y="3.5" width="1" height="1"/>
+      </g>
+    </g>
+  </g>
+</svg>

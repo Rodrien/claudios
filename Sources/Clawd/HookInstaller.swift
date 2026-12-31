@@ -29,11 +29,11 @@ enum HookInstaller {
         var errorDescription: String? {
             switch self {
             case .unreadable(let reason):
-                return "settings.json isn't valid JSON, so Clawd left it alone (\(reason)). Fix it or use the snippet below."
+                return "settings.json isn't valid JSON, so Claudios left it alone (\(reason)). Fix it or use the snippet below."
             case .notAnObject:
-                return "settings.json doesn't contain a JSON object, so Clawd left it alone."
+                return "settings.json doesn't contain a JSON object, so Claudios left it alone."
             case .hooksNotAnObject:
-                return "\"hooks\" in settings.json isn't an object, so Clawd left it alone."
+                return "\"hooks\" in settings.json isn't an object, so Claudios left it alone."
             }
         }
     }
@@ -48,11 +48,16 @@ enum HookInstaller {
     /// The Claude Code plugin that ships the same hooks (`plugins/clawd`).
     /// Claude Code runs a plugin's hooks separately from identical ones in
     /// settings.json, so having both sends every event twice.
-    static let pluginId = "clawd@clawd-touchbar"
+    static let pluginId = "clawd@claudios"
 
-    /// Whether settings.json enables the Clawd plugin.
+    /// The plugin's id before the project was renamed from clawd-touchbar.
+    /// Existing installs keep it until they're moved over by hand.
+    static let legacyPluginId = "clawd@clawd-touchbar"
+
+    /// Whether settings.json enables the Clawd plugin, under either name.
     static func pluginEnabled(in settings: [String: Any]) -> Bool {
-        (settings["enabledPlugins"] as? [String: Any])?[pluginId] as? Bool == true
+        let plugins = settings["enabledPlugins"] as? [String: Any] ?? [:]
+        return [pluginId, legacyPluginId].contains { plugins[$0] as? Bool == true }
     }
 
     // MARK: - Pure transforms

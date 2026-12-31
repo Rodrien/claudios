@@ -13,6 +13,9 @@ struct AppSettings {
     var setShowInMenuBar: (Bool) -> Void
     var desktopPet: () -> DesktopPetPlacement
     var setDesktopPet: (DesktopPetPlacement) -> Void
+    /// Side of the Dock for Beside the Dock.
+    var desktopPetSide: () -> DesktopPetSide
+    var setDesktopPetSide: (DesktopPetSide) -> Void
     var desktopPetSize: () -> DesktopPetSize
     var setDesktopPetSize: (DesktopPetSize) -> Void
     var seasonalClawds: () -> Bool = { Preferences.seasonalOutfits }

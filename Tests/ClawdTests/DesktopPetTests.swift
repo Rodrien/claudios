@@ -156,8 +156,9 @@ final class PetLayoutTests: XCTestCase {
     private func bottomDock(thickness: CGFloat = 64, span: ClosedRange<CGFloat>? = 420...1020) -> DockGeometry {
         DockGeometry(edge: .bottom, thickness: thickness, autohide: false, span: span)
     }
-    private func layout(_ placement: DesktopPetPlacement, _ dock: DockGeometry, screen: CGRect? = nil) -> PetLayout? {
-        PetLayout.compute(placement: placement, screen: screen ?? self.screen, dock: dock,
+    private func layout(_ placement: DesktopPetPlacement, _ dock: DockGeometry, side: DesktopPetSide = .both,
+                        screen: CGRect? = nil) -> PetLayout? {
+        PetLayout.compute(placement: placement, side: side, screen: screen ?? self.screen, dock: dock,
                           height: height, footprint: footprint, edgeMargin: 8, dockGap: 16)
     }
 
@@ -213,6 +214,29 @@ final class PetLayoutTests: XCTestCase {
         XCTAssertEqual(layout(.besideDock, hidden)?.lanes, [8...1432])
         let right = DockGeometry(edge: .right, thickness: 70, autohide: false, span: nil)
         XCTAssertEqual(layout(.besideDock, right)?.windowFrame.minY, 0)
+    }
+
+    func testBeside_oneSideUsesOnlyThatStrip() {
+        XCTAssertEqual(layout(.besideDock, bottomDock(), side: .left)?.lanes, [8...404])
+        XCTAssertEqual(layout(.besideDock, bottomDock(), side: .right)?.lanes, [1036...1432])
+        XCTAssertEqual(layout(.besideDock, bottomDock(), side: .right)?.windowFrame.minY, 0)
+    }
+
+    func testBeside_oneSideWithNowhereBesideTheDock_keepsToThatHalf() {
+        let hidden = DockGeometry(edge: .bottom, thickness: 0, autohide: true, span: nil)
+        XCTAssertEqual(layout(.besideDock, hidden, side: .left)?.lanes, [8...720])
+        XCTAssertEqual(layout(.besideDock, hidden, side: .right)?.lanes, [720...1432])
+
+        // Too wide a Dock: on top of it, still on the chosen side.
+        let wide = bottomDock(span: 60...1380)
+        XCTAssertEqual(layout(.besideDock, wide, side: .left)?.lanes, [8...720])
+        XCTAssertEqual(layout(.besideDock, wide, side: .right)?.windowFrame.minY, 64)
+    }
+
+    func testAlong_ignoresTheSide() {
+        for side in DesktopPetSide.allCases {
+            XCTAssertEqual(layout(.alongDock, bottomDock(), side: side)?.lanes, [8...1432])
+        }
     }
 
     func testTinyScreen_hasNoLanesButDoesNotCrash() {
@@ -370,6 +394,77 @@ final class MascotTroupeTests: XCTestCase {
         }
     }
 
+    func testSwitchingSides_movesEveryoneAcrossWithoutPilingUp() {
+        let t = troupe(lanes: [8...404])
+        for i in 0..<8 { t.add(id: "\(i)", colorSlot: 0, isSubagent: false) }
+        t.lanes = [1036...1432]
+        XCTAssertGreaterThan(Set(t.mascots.values.map(\.x)).count, 1, "spread out, not stacked at the near end")
+        for m in t.mascots.values {
+            XCTAssertEqual(m.lane, 0)
+            XCTAssertTrue(m.x >= 1036 && m.x + m.size.width <= 1432)
+        }
+    }
+
+    func testAdd_placesNewcomersInTheWidestGap() {
+        let t = troupe(lanes: [8...1432])
+        for i in 0..<4 { t.add(id: "\(i)", colorSlot: i, isSubagent: false) }
+        let xs = t.mascots.values.map(\.x).sorted()
+        for (a, b) in zip(xs, xs.dropFirst()) {
+            XCTAssertGreaterThanOrEqual(b - a, 72, "nobody arrives on top of someone")
+        }
+    }
+
+    func testKeepApart_walkersTurnBack_sleepersStepAside() {
+        func body(_ x: CGFloat, _ direction: CGFloat, walks: Bool = true, still: Bool = false) -> MascotWalk.Body {
+            MascotWalk.Body(x: x, width: 36, direction: direction, reach: 22, walks: walks,
+                            standsStill: still, bounds: 0...500)
+        }
+        var heads = [body(100, 1), body(130, -1)]
+        MascotWalk.keepApart(&heads, push: 1)
+        XCTAssertEqual(heads.map(\.direction), [-1, 1], "turned back from each other")
+        XCTAssertEqual(heads.map(\.x), [100, 130], "walkers aren't pushed")
+
+        var leaving = [body(100, -1), body(130, 1)]
+        MascotWalk.keepApart(&leaving, push: 1)
+        XCTAssertEqual(leaving.map(\.direction), [-1, 1])
+
+        var far = [body(100, 1), body(200, -1)]
+        MascotWalk.keepApart(&far, push: 1)
+        XCTAssertEqual(far.map(\.direction), [1, -1], "out of reach: untouched")
+
+        var asleep = [body(105, 1, walks: false, still: true), body(100, 1, walks: false, still: true)]
+        XCTAssertEqual(MascotWalk.keepApart(&asleep, push: 1), [0, 1])
+        XCTAssertEqual(asleep.map(\.x), [106, 99], "each steps away from the other")
+
+        var cornered = [body(0, 1, walks: false, still: true), body(5, 1, walks: false, still: true)]
+        XCTAssertEqual(MascotWalk.keepApart(&cornered, push: 1), [1], "no room past the lane end")
+        XCTAssertEqual(cornered.map(\.x), [0, 6])
+    }
+
+    func testRoomiestSpot_endsAndMiddles() {
+        XCTAssertNil(MascotWalk.roomiestSpot(in: 0...1000, others: []))
+        XCTAssertEqual(MascotWalk.roomiestSpot(in: 0...1000, others: [100]), 1000)
+        XCTAssertEqual(MascotWalk.roomiestSpot(in: 0...1000, others: [900]), 0)
+        XCTAssertEqual(MascotWalk.roomiestSpot(in: 0...1000, others: [0, 1000]), 500)
+        XCTAssertEqual(MascotWalk.roomiestSpot(in: 0...1000, others: [0, 200, 1000]), 600)
+    }
+
+    func testTick_sleepersPiledUpSpreadOut_andAwakeOnesDontOverlap() {
+        // No play: a high-five lasts 1.6 s of real time, longer than this
+        // test, and two Clawds high-fiving across a sleeper would pin him.
+        let t = MascotTroupe(view: NSView(frame: NSRect(x: 0, y: 0, width: 1440, height: 176)), metrics: metrics,
+                             lanes: [8...1432], playful: { false })
+        for i in 0..<5 { t.add(id: "\(i)", colorSlot: i, isSubagent: false) }
+        for id in ["0", "1", "2"] { t.set(state: .sleeping, tool: nil, id: id) }
+        for (i, m) in t.mascots.values.enumerated() { m.x = 600 + CGFloat(i) * 3 }
+        for _ in 0..<3000 { t.tick() }
+        let centres = t.mascots.values.map { $0.x + $0.size.width / 2 }.sorted()
+        for (a, b) in zip(centres, centres.dropFirst()) {
+            XCTAssertGreaterThan(b - a, 72, "boxes no longer overlap")
+        }
+        XCTAssertTrue(t.mascots.values.allSatisfy { !$0.crowded })
+    }
+
     func testHitBoxes_followTheMascots() {
         let t = troupe(lanes: [8...1432])
         t.add(id: "a", colorSlot: 0, isSubagent: false)
@@ -463,6 +558,19 @@ final class LaneSpreadTests: XCTestCase {
 }
 
 final class DesktopPetPreferenceTests: XCTestCase {
+
+    func testSide_defaultsToBoth_andRoundTrips() {
+        let key = "desktopPetSide"
+        let saved = UserDefaults.standard.object(forKey: key)
+        defer { UserDefaults.standard.set(saved, forKey: key) }
+
+        UserDefaults.standard.removeObject(forKey: key)
+        XCTAssertEqual(Preferences.desktopPetSide, .both)
+        Preferences.desktopPetSide = .left
+        XCTAssertEqual(Preferences.desktopPetSide, .left)
+        UserDefaults.standard.set("nonsense", forKey: key)
+        XCTAssertEqual(Preferences.desktopPetSide, .both)
+    }
 
     func testSize_defaultsToMedium_andRoundTrips() {
         let key = "desktopPetSize"

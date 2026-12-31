@@ -1,4 +1,4 @@
-// Checks an update's signature the way an installed Clawd will: against the
+// Checks an update's signature the way an installed Claudios will: against the
 // public key in the app's Info.plist (SUPublicEDKey).
 //
 // usage: swift scripts/verify-update.swift <archive> <public-key> <signature>

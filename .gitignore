@@ -1,5 +1,6 @@
 .build/
 Clawd.app/
+Claudios.app/
 .DS_Store
 .swiftpm/
 *.swp

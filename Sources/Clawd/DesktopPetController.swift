@@ -12,8 +12,7 @@ import AppKit
 /// (no `.fullScreenAuxiliary`), so full-screen apps never have Clawds on top.
 ///
 /// Clicks: the window ignores the mouse by default, so clicks reach whatever
-/// is underneath. On every walking tick (and every `restingTickInterval`
-/// while all Clawds sleep) it checks the cursor, via `NSEvent.mouseLocation`,
+/// is underneath. On every walking tick it checks the cursor, via `NSEvent.mouseLocation`,
 /// against each Clawd's box and only takes mouse events while the cursor is
 /// over one. That needs no permission and no event monitor, and unlike relying
 /// on the window server's per-pixel transparency test it doesn't depend on how
@@ -30,8 +29,8 @@ final class DesktopPetController: MascotStage {
     /// Metrics at `size`. Footprint, window height and walking speed all scale
     /// with the sprite, so a small Clawd doesn't sprint. The default, Medium
     /// (0.5 pt per GIF pixel, ~30pt), is an exact 1:1 on Retina; one point per
-    /// pixel (~60pt) looked huge next to the Dock. Sleeping Clawds stay put
-    /// (and the timer slows down) instead of sleepwalking across the desktop.
+    /// pixel (~60pt) looked huge next to the Dock. Everyone walks, sleeping
+    /// Clawds included: they sleepwalk, slowly (`MascotPlay.pace`).
     static func metrics(for size: DesktopPetSize) -> MascotTroupe.Metrics {
         let s = size.pointsPerSpritePixel
         return MascotTroupe.Metrics(
@@ -40,8 +39,6 @@ final class DesktopPetController: MascotStage {
             subagentScale: 0.75,
             speeds: (0.8 * s)...(1.4 * s),
             tickInterval: 0.03,
-            restingStates: [.sleeping],
-            restingTickInterval: 0.25,
             crisp: true
         )
     }
@@ -64,8 +61,12 @@ final class DesktopPetController: MascotStage {
     /// Called when a Clawd is clicked, with its mascot id. Clicks that miss
     /// every Clawd go through to the window below and never get here.
     var onTap: ((String?) -> Void)?
+    /// Asked for the hover card of the Clawd with this mascot id: its lines,
+    /// or nil for none (the placeholder). May answer later, on the main queue.
+    var usageCard: ((String, @escaping ([String]?) -> Void) -> Void)?
 
     private(set) var placement: DesktopPetPlacement = .off
+    private(set) var side: DesktopPetSide = .both
     private var panel: PetPanel?
     private var troupe: MascotTroupe?
     private var layout: PetLayout?
@@ -76,6 +77,21 @@ final class DesktopPetController: MascotStage {
     /// The window is tall (a Clawd is held or flying).
     private var isTall = false
     private var press: Press?
+    private var hover: Hover?
+    private var card: UsageCardPanel?
+
+    /// The Clawd the pointer rests on, for the usage card.
+    private struct Hover {
+        let id: String
+        let since: TimeInterval
+        var lastAsked: TimeInterval = 0
+        var lines: [String]?
+    }
+
+    /// How long the pointer rests on a Clawd before its card shows, and how
+    /// often an open card is refreshed.
+    static let hoverDelay: TimeInterval = 0.35
+    static let cardRefresh: TimeInterval = 3
 
     /// A mouse press on a Clawd, which becomes a drag once it moves.
     private struct Press {
@@ -92,12 +108,12 @@ final class DesktopPetController: MascotStage {
 
     var isInstalled: Bool { panel != nil }
 
-    /// Shows the window with `placement`, or moves Clawds to it if already
-    /// showing. `.off` uninstalls.
+    /// Shows the window with `placement` (and `side`, for Beside the Dock), or
+    /// moves Clawds to it if already showing. `.off` uninstalls.
     /// A new `size` rebuilds the window, which removes every mascot; the
     /// caller re-adds them (`MascotRegistry.syncStage`) when `install` returns true.
     @discardableResult
-    func install(placement: DesktopPetPlacement, size: DesktopPetSize) -> Bool {
+    func install(placement: DesktopPetPlacement, side: DesktopPetSide, size: DesktopPetSize) -> Bool {
         guard placement != .off else { uninstall(); return false }
         var rebuilt = false
         if panel != nil, size != self.size {
@@ -106,6 +122,7 @@ final class DesktopPetController: MascotStage {
         }
         self.size = size
         self.placement = placement
+        self.side = side
         if panel == nil {
             buildWindow()
             rebuilt = true
@@ -124,6 +141,7 @@ final class DesktopPetController: MascotStage {
         self.panel = nil
         layout = nil
         press = nil
+        endHover()
         isTall = false
         placement = .off
         for (center, token) in observers { center.removeObserver(token) }
@@ -213,7 +231,7 @@ final class DesktopPetController: MascotStage {
         guard let index = PetLayout.dockScreenIndex(frames: screens.map { ($0.frame, $0.visibleFrame) }) else { return }
         let screen = screens[index]
         let dock = DockGeometry.detect(frame: screen.frame, visibleFrame: screen.visibleFrame, prefs: DockPrefs.read())
-        guard let next = PetLayout.compute(placement: placement, screen: screen.frame, dock: dock,
+        guard let next = PetLayout.compute(placement: placement, side: side, screen: screen.frame, dock: dock,
                                            height: windowHeight, footprint: metrics.footprint.width)
         else { return }
         tallHeight = max(next.windowFrame.height, screen.visibleFrame.maxY - next.windowFrame.minY)
@@ -221,7 +239,8 @@ final class DesktopPetController: MascotStage {
         layout = next
         panel.setFrame(windowFrame(for: next), display: false)
         troupe.lanes = next.lanes
-        log("desktop pet: \(placement.rawValue) on screen \(index), dock \(dock.edge) "
+        log("desktop pet: \(placement.rawValue)\(placement == .besideDock ? " (\(side.rawValue))" : "") "
+            + "on screen \(index), dock \(dock.edge) "
             + "thickness \(Int(dock.thickness))\(dock.autohide ? " autohide" : "")"
             + (dock.span.map { " span \(Int($0.lowerBound))-\(Int($0.upperBound))" } ?? "")
             + ", lanes \(next.lanes.map { "\(Int($0.lowerBound))-\(Int($0.upperBound))" })")
@@ -244,18 +263,70 @@ final class DesktopPetController: MascotStage {
         guard let panel, let troupe else { return }
         if isTall, press?.dragging != true, !troupe.hasAirborne { setTall(false) }
         // Mid-drag the window keeps the mouse whatever is under it.
-        guard press == nil else { return }
+        guard press == nil else { endHover(); return }
         // Take the mouse only while it is over a Clawd.
         let mouse = NSEvent.mouseLocation
         let frame = panel.frame
-        let overClawd = frame.contains(mouse)
-            && troupe.mascot(at: NSPoint(x: mouse.x - frame.minX, y: mouse.y - frame.minY)) != nil
+        let hit = frame.contains(mouse)
+            ? troupe.mascot(at: NSPoint(x: mouse.x - frame.minX, y: mouse.y - frame.minY)) : nil
+        let overClawd = hit != nil
         if panel.ignoresMouseEvents == overClawd {
             panel.ignoresMouseEvents = !overClawd
         }
+        updateHover(hit)
         if ProcessInfo.processInfo.systemUptime - lastGeometryCheck >= Self.geometryRecheckInterval {
             relayout(force: false)
         }
+    }
+
+    // MARK: - Usage card
+
+    /// Shows the card of the Clawd under the pointer once it has rested
+    /// there a moment, keeps it over him as he walks, and refreshes it.
+    private func updateHover(_ id: String?) {
+        let now = ProcessInfo.processInfo.systemUptime
+        guard let id else { endHover(); return }
+        if hover?.id != id {
+            endHover()
+            hover = Hover(id: id, since: now)
+            return
+        }
+        guard var current = hover, now - current.since >= Self.hoverDelay else { return }
+        if now - current.lastAsked >= Self.cardRefresh {
+            current.lastAsked = now
+            hover = current
+            usageCard?(id) { [weak self] lines in
+                guard let self, self.hover?.id == id else { return }
+                self.hover?.lines = lines
+                self.placeCard()
+            }
+        }
+        placeCard()
+    }
+
+    private func endHover() {
+        hover = nil
+        card?.orderOut(nil)
+    }
+
+    /// The card centred over the hovered Clawd's sprite, kept on screen.
+    private func placeCard() {
+        guard let hover, let lines = hover.lines, let panel, let troupe,
+              let sprite = troupe.mascots[hover.id]?.view.frame else {
+            card?.orderOut(nil)
+            return
+        }
+        let card = self.card ?? UsageCardPanel()
+        self.card = card
+        card.show(lines: lines)
+        let screen = panel.screen?.visibleFrame ?? panel.frame
+        let size = card.frame.size
+        var origin = NSPoint(x: panel.frame.minX + sprite.midX - size.width / 2,
+                             y: panel.frame.minY + sprite.maxY + 6)
+        origin.x = min(max(origin.x, screen.minX + 4), screen.maxX - size.width - 4)
+        origin.y = min(origin.y, screen.maxY - size.height - 4)
+        card.setFrameOrigin(origin)
+        if !card.isVisible { card.orderFrontRegardless() }
     }
 
     // MARK: - Clicks and throws
@@ -305,7 +376,77 @@ final class DesktopPetController: MascotStage {
     }
 
     private func log(_ message: String) {
-        FileHandle.standardOutput.write(Data("clawd-touchbar: \(message)\n".utf8))
+        FileHandle.standardOutput.write(Data("claudios: \(message)\n".utf8))
+    }
+}
+
+/// The card over a hovered Clawd: what his session has spent and how many
+/// tokens it used. Never takes the mouse or focus.
+final class UsageCardPanel: NSPanel {
+    private let stack = NSStackView()
+    private var shown: [String] = []
+
+    init() {
+        super.init(contentRect: NSRect(x: 0, y: 0, width: 200, height: 60),
+                   styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = true
+        level = .popUpMenu
+        ignoresMouseEvents = true
+        collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenNone]
+        isReleasedWhenClosed = false
+        animationBehavior = .none
+
+        let background = NSVisualEffectView()
+        background.material = .hudWindow
+        background.state = .active
+        background.wantsLayer = true
+        background.layer?.cornerRadius = 8
+        background.layer?.masksToBounds = true
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 2
+        stack.edgeInsets = NSEdgeInsets(top: 7, left: 10, bottom: 7, right: 10)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        background.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.leadingAnchor.constraint(equalTo: background.leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: background.trailingAnchor),
+            stack.topAnchor.constraint(equalTo: background.topAnchor),
+            stack.bottomAnchor.constraint(equalTo: background.bottomAnchor),
+        ])
+        contentView = background
+    }
+
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
+
+    /// Lays the lines out (title, cost and tokens, breakdown) plus a note
+    /// that it's an estimate, and sizes the panel to fit.
+    func show(lines: [String]) {
+        guard lines != shown else { return }
+        shown = lines
+        stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        let styled = lines.enumerated().map { index, text -> NSTextField in
+            let label = NSTextField(labelWithString: text)
+            switch index {
+            case 0: label.font = .boldSystemFont(ofSize: 11)
+            case 1: label.font = .monospacedDigitSystemFont(ofSize: 12, weight: .semibold)
+            default:
+                label.font = .monospacedDigitSystemFont(ofSize: 10, weight: .regular)
+                label.textColor = .secondaryLabelColor
+            }
+            return label
+        }
+        let note = NSTextField(labelWithString: "Estimated at Anthropic API list prices")
+        note.font = .systemFont(ofSize: 9)
+        note.textColor = .tertiaryLabelColor
+        for label in styled + [note] { stack.addArrangedSubview(label) }
+        stack.layoutSubtreeIfNeeded()
+        let fitting = stack.fittingSize
+        // A few points to spare: label widths round down.
+        setContentSize(NSSize(width: ceil(fitting.width) + 6, height: ceil(fitting.height)))
     }
 }
 

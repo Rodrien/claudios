@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -25 45 45" width="500" height="500">
+  <!-- Original to clawd-touchbar: sleepwalking. Eyes shut, arms out in front,
+       shuffling feet and a gentle sway, with floating z's. Loops every 2.4 s. -->
+  <defs>
+    <style>
+      .sway {
+        transform-origin: 7.5px 15px;
+        animation: sway 2.4s infinite ease-in-out;
+      }
+      .bob {
+        animation: bob 1.2s infinite ease-in-out;
+      }
+      .legs-a { animation: step-a 1.2s infinite steps(1, end); }
+      .legs-b { animation: step-b 1.2s infinite steps(1, end); }
+      .arm-l {
+        transform-origin: 2px 8px;
+        animation: arm-l 2.4s infinite ease-in-out;
+      }
+      .arm-r {
+        transform-origin: 13px 8px;
+        animation: arm-r 2.4s infinite ease-in-out;
+      }
+      .z { opacity: 0; }
+      .z1 { animation: float 2.4s infinite linear; }
+      .z2 { animation: float 2.4s infinite linear; animation-delay: -0.8s; }
+      .z3 { animation: float 2.4s infinite linear; animation-delay: -1.6s; }
+
+      @keyframes sway {
+        0%, 100% { transform: rotate(-4deg); }
+        50% { transform: rotate(4deg); }
+      }
+      @keyframes bob {
+        0%, 50%, 100% { transform: translateY(0); }
+        25%, 75% { transform: translateY(-0.6px); }
+      }
+      @keyframes step-a {
+        0% { transform: translateY(-1px); }
+        50% { transform: translateY(0); }
+      }
+      @keyframes step-b {
+        0% { transform: translateY(0); }
+        50% { transform: translateY(-1px); }
+      }
+      @keyframes arm-l {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-0.5px); }
+      }
+      @keyframes arm-r {
+        0%, 100% { transform: translateY(-0.5px); }
+        50% { transform: translateY(0); }
+      }
+      @keyframes float {
+        0%   { transform: translate(14px, 4px) scale(0.6); opacity: 0; }
+        15%  { opacity: 0.9; }
+        50%  { transform: translate(17px, 0px) scale(0.9); }
+        85%  { opacity: 0.7; }
+        100% { transform: translate(15px, -4px) scale(1.1); opacity: 0; }
+      }
+    </style>
+    <g id="pixel-z">
+      <rect x="0" y="0" width="4" height="1"/>
+      <rect x="2" y="1" width="1" height="1"/>
+      <rect x="1" y="2" width="1" height="1"/>
+      <rect x="0" y="3" width="4" height="1"/>
+    </g>
+  </defs>
+
+  <g class="z z1" fill="#90A4AE"><use href="#pixel-z"/></g>
+  <g class="z z2" fill="#B0BEC5"><use href="#pixel-z"/></g>
+  <g class="z z3" fill="#CFD8DC"><use href="#pixel-z"/></g>
+
+  <g class="sway">
+    <g fill="#DE886D">
+      <g class="legs-a">
+        <rect x="3" y="12" width="1" height="3"/>
+        <rect x="9" y="12" width="1" height="3"/>
+      </g>
+      <g class="legs-b">
+        <rect x="5" y="12" width="1" height="3"/>
+        <rect x="11" y="12" width="1" height="3"/>
+      </g>
+    </g>
+    <g class="bob">
+      <rect x="2" y="6" width="11" height="7" fill="#DE886D"/>
+      <!-- Arms held out in front, at shoulder height -->
+      <g class="arm-l"><rect x="-1" y="7" width="3" height="2" fill="#DE886D"/></g>
+      <g class="arm-r"><rect x="13" y="7" width="3" height="2" fill="#DE886D"/></g>
+      <!-- Shut eyes -->
+      <g fill="#000000">
+        <rect x="3.5" y="9" width="2" height="0.5"/>
+        <rect x="9.5" y="9" width="2" height="0.5"/>
+      </g>
+    </g>
+  </g>
+</svg>

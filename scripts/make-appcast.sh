@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Writes the signed update feed, appcast.xml, for a packaged Clawd.zip. Every
-# installed Clawd reads it to find the newest release (docs/auto-updates.md).
+# Writes the signed update feed, appcast.xml, for a packaged Claudios.zip. Every
+# installed Claudios reads it to find the newest release (docs/auto-updates.md).
 #
 # usage: SPARKLE_PRIVATE_KEY=... scripts/make-appcast.sh <dist-dir> <notes.md> <download-url-prefix> [release-url]
 set -euo pipefail
@@ -18,23 +18,23 @@ fi
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/archives" "$work/app"
-cp "$dist/Clawd.zip" "$work/archives/"
-cp "$notes" "$work/archives/Clawd.md"   # same name as the zip: its release notes
+cp "$dist/Claudios.zip" "$work/archives/"
+cp "$notes" "$work/archives/Claudios.md"   # same name as the zip: its release notes
 
 args=(--ed-key-file - --embed-release-notes --maximum-deltas 0 --download-url-prefix "$prefix")
 [[ -n "$page" ]] && args+=(--link "$page" --full-release-notes-url "$page")
 "$tools/generate_appcast" "${args[@]}" "$work/archives" <<<"$SPARKLE_PRIVATE_KEY"
 
 # A release signed with any other key than the one inside the app would be
-# refused by every installed Clawd, so check before anyone sees it.
-ditto -x -k "$dist/Clawd.zip" "$work/app"
-public_key="$(/usr/libexec/PlistBuddy -c 'Print :SUPublicEDKey' "$work/app/Clawd.app/Contents/Info.plist")"
+# refused by every installed Claudios, so check before anyone sees it.
+ditto -x -k "$dist/Claudios.zip" "$work/app"
+public_key="$(/usr/libexec/PlistBuddy -c 'Print :SUPublicEDKey' "$work/app/Claudios.app/Contents/Info.plist")"
 signature="$(sed -n 's/.*<enclosure.*sparkle:edSignature="\([^"]*\)".*/\1/p' "$work/archives/appcast.xml")"
 if [[ -z "$signature" ]]; then
   echo "The update wasn't signed: SPARKLE_PRIVATE_KEY doesn't match SUPublicEDKey in Info.plist." >&2
   exit 1
 fi
-swift "$here/verify-update.swift" "$dist/Clawd.zip" "$public_key" "$signature"
+swift "$here/verify-update.swift" "$dist/Claudios.zip" "$public_key" "$signature"
 
 cp "$work/archives/appcast.xml" "$dist/appcast.xml"
 echo "Wrote $dist/appcast.xml"

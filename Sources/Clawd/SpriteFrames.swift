@@ -23,12 +23,17 @@ final class SpriteFrames {
     /// stays red on a purple Clawd). Frames where it sits in the same spot
     /// share one image. nil when decoded without an outfit.
     let overlays: [IOSurface]?
+    /// Decoded walking, with Clawd's feet found and lifted step by step
+    /// (`WalkingLegs`). False for sprites whose feet don't show.
+    let legsWalk: Bool
 
-    init(frames: [IOSurface], delays: [Double], pixelSize: NSSize, overlays: [IOSurface]? = nil) {
+    init(frames: [IOSurface], delays: [Double], pixelSize: NSSize, overlays: [IOSurface]? = nil,
+         legsWalk: Bool = false) {
         self.frames = frames
         self.delays = delays
         self.pixelSize = pixelSize
         self.overlays = overlays
+        self.legsWalk = legsWalk
     }
 
     var duration: Double { delays.reduce(0, +) }
@@ -42,8 +47,9 @@ final class SpriteFrames {
     }
 
     /// Decodes every frame of the image at `url` (GIF, or any still image
-    /// ImageIO reads), dressed in `outfit` if given. nil if it can't be read.
-    static func decode(url: URL, outfit: Outfit? = nil) -> SpriteFrames? {
+    /// ImageIO reads), dressed in `outfit` if given, and `walking` if asked
+    /// (see `WalkingLegs`). nil if it can't be read.
+    static func decode(url: URL, outfit: Outfit? = nil, walking: Bool = false) -> SpriteFrames? {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
         let count = CGImageSourceGetCount(source)
         var images: [CGImage] = []
@@ -73,19 +79,38 @@ final class SpriteFrames {
         let width = first.width + 2 * margins.side
         let height = first.height + margins.top
 
-        var frames: [IOSurface] = []
-        frames.reserveCapacity(images.count)
-        for image in images {
-            guard let surface = surface(width: width, height: height, draw: { context in
-                context.draw(image, in: CGRect(x: margins.side, y: 0, width: image.width, height: image.height))
-            }) else { return nil }
-            frames.append(surface)
+        // Walking: each frame with one pair of feet lifted, then the other,
+        // played on a timeline cut at every step.
+        var variants: [[CGImage]] = images.map { [$0] }
+        var segments = delays.enumerated().map { WalkingLegs.Segment(frame: $0.offset, phase: 0, delay: $0.element) }
+        var legsWalk = false
+        if walking {
+            variants = images.map { image in
+                guard let lifted = walkingVariants(of: image) else { return [image] }
+                legsWalk = true
+                return lifted
+            }
+            if legsWalk { segments = WalkingLegs.timeline(delays: delays) }
         }
+
+        var surfaces: [[IOSurface]] = []
+        surfaces.reserveCapacity(variants.count)
+        for versions in variants {
+            var drawn: [IOSurface] = []
+            for image in versions {
+                guard let surface = surface(width: width, height: height, draw: { context in
+                    context.draw(image, in: CGRect(x: margins.side, y: 0, width: image.width, height: image.height))
+                }) else { return nil }
+                drawn.append(surface)
+            }
+            surfaces.append(drawn)
+        }
+        let frames = segments.map { surfaces[$0.frame][min($0.phase, surfaces[$0.frame].count - 1)] }
 
         var overlays: [IOSurface]?
         if let hat, let placements {
             var drawn: [ClawdHead.Placement: IOSurface] = [:]
-            overlays = []
+            var perFrame: [IOSurface] = []
             for placement in placements {
                 if drawn[placement] == nil {
                     drawn[placement] = surface(width: width, height: height) { context in
@@ -95,11 +120,38 @@ final class SpriteFrames {
                     }
                 }
                 guard let overlay = drawn[placement] else { return nil }
-                overlays?.append(overlay)
+                perFrame.append(overlay)
+            }
+            overlays = segments.map { perFrame[$0.frame] }
+        }
+        return SpriteFrames(frames: frames, delays: segments.map(\.delay),
+                            pixelSize: NSSize(width: width, height: height), overlays: overlays,
+                            legsWalk: legsWalk)
+    }
+
+    /// `image` with each pair of feet lifted in turn (phase 0, phase 1), or
+    /// nil when its feet don't show.
+    private static func walkingVariants(of image: CGImage) -> [CGImage]? {
+        let stance: WalkingLegs.Stance? = withPixels(of: image) { context, pixels in
+            let bytesPerRow = context.bytesPerRow
+            return WalkingLegs.stance(width: image.width, height: image.height) { x, y in
+                let i = y * bytesPerRow + x * 4
+                return ClawdHead.isBody(r: pixels[i], g: pixels[i + 1], b: pixels[i + 2], a: pixels[i + 3])
             }
         }
-        return SpriteFrames(frames: frames, delays: delays,
-                            pixelSize: NSSize(width: width, height: height), overlays: overlays)
+        guard let stance else { return nil }
+        let lifted = (0...1).compactMap { phase in
+            withPixels(of: image) { context, pixels -> CGImage? in
+                let bytesPerRow = context.bytesPerRow
+                WalkingLegs.lift(stance, phase: phase, pixels: pixels, width: image.width, height: image.height,
+                                 bytesPerRow: bytesPerRow) { x, y in
+                    let i = y * bytesPerRow + x * 4
+                    return ClawdHead.isBody(r: pixels[i], g: pixels[i + 1], b: pixels[i + 2], a: pixels[i + 3])
+                }
+                return context.makeImage()
+            }
+        }
+        return lifted.count == 2 ? lifted : nil
     }
 
     /// `images` with `headgear` taken off Clawd's head. The head is found
@@ -241,6 +293,7 @@ final class SpriteFrameCache {
     private struct Key: Hashable {
         let url: URL
         let outfit: Outfit?
+        let walking: Bool
     }
 
     private var entries: [Key: WeakEntry] = [:]
@@ -255,14 +308,14 @@ final class SpriteFrameCache {
 
     /// The decoded sprite at `url`, dressed in `outfit`. Callers keep it
     /// while they show it.
-    func frames(at url: URL, outfit: Outfit? = nil) -> SpriteFrames? {
-        let key = Key(url: url, outfit: outfit)
+    func frames(at url: URL, outfit: Outfit? = nil, walking: Bool = false) -> SpriteFrames? {
+        let key = Key(url: url, outfit: outfit, walking: walking)
         let frames: SpriteFrames
         if let alive = entries[key]?.frames {
             frames = alive
         } else {
             decodeCount += 1
-            guard let decoded = SpriteFrames.decode(url: url, outfit: outfit) else { return nil }
+            guard let decoded = SpriteFrames.decode(url: url, outfit: outfit, walking: walking) else { return nil }
             frames = decoded
             entries[key] = WeakEntry(decoded)
         }

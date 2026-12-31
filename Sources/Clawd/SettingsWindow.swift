@@ -179,21 +179,21 @@ final class GeneralPane: SettingsPane {
     let updateCaption = SettingsPane.caption()
     private var grid: NSGridView?
 
-    /// The running version, and when Clawd last looked for a newer one.
+    /// The running version, and when Claudios last looked for a newer one.
     static func updateCaption(version: String, canUpdate: Bool, checks: Bool = true,
                               lastCheck: Date?, now: Date = Date()) -> String {
         guard canUpdate else {
-            return "Clawd \(version), built from source. Pull and rebuild to update it."
+            return "Claudios \(version), built from source. Pull and rebuild to update it."
         }
         guard checks else {
-            return "Clawd \(version). Automatic updates are off; Clawd only looks when you click Check Now."
+            return "Claudios \(version). Automatic updates are off; Claudios only looks when you click Check Now."
         }
-        guard let lastCheck else { return "Clawd \(version). Not checked for updates yet." }
+        guard let lastCheck else { return "Claudios \(version). Not checked for updates yet." }
         let formatter = RelativeDateTimeFormatter()
         formatter.locale = Locale(identifier: "en_US")
         let ago = now.timeIntervalSince(lastCheck) < 60
             ? "just now" : formatter.localizedString(for: lastCheck, relativeTo: now)
-        return "Clawd \(version). Last checked \(ago)."
+        return "Claudios \(version). Last checked \(ago)."
     }
 
     static var version: String {
@@ -203,15 +203,15 @@ final class GeneralPane: SettingsPane {
     /// What the caption under "Show Clawd on" says.
     static func displayCaption(hasTouchBar: Bool, touchBar: Bool, menuBar: Bool) -> String {
         if !hasTouchBar {
-            return "This Mac has no Touch Bar, so Clawd lives in the menu bar. Try a desktop pet to see Clawds walk."
+            return "This Mac has no Touch Bar, so Claudios lives in the menu bar. Try a desktop pet to see Clawds walk."
         }
         switch (touchBar, menuBar) {
         case (true, true):
             return "Clawds walk on the Touch Bar; the menu bar icon lists your sessions. Tap Clawd's logo in the Control Strip to hand the Touch Bar back for a moment."
         case (true, false):
-            return "No menu bar icon. To come back here, open Clawd again from Applications or Spotlight. Tap Clawd's logo in the Control Strip to hand the Touch Bar back for a moment."
+            return "No menu bar icon. To come back here, open Claudios again from Applications or Spotlight. Tap Clawd's logo in the Control Strip to hand the Touch Bar back for a moment."
         default:
-            return "The Touch Bar goes back to other apps. Clawd keeps tracking your sessions in the menu bar."
+            return "The Touch Bar goes back to other apps. Claudios keeps tracking your sessions in the menu bar."
         }
     }
 
@@ -219,7 +219,7 @@ final class GeneralPane: SettingsPane {
         for (button, title, action) in [
             (touchBarCheckbox, "Touch Bar", #selector(toggleTouchBar)),
             (menuBarCheckbox, "Menu bar", #selector(toggleMenuBar)),
-            (loginCheckbox, "Launch Clawd at login", #selector(toggleLogin)),
+            (loginCheckbox, "Launch Claudios at login", #selector(toggleLogin)),
             (updateCheckbox, "Check for updates every day", #selector(toggleUpdates)),
             (autoInstallCheckbox, "Install updates automatically", #selector(toggleAutoInstall)),
         ] {
@@ -258,7 +258,7 @@ final class GeneralPane: SettingsPane {
         touchBarCheckbox.isEnabled = settings.hasTouchBar && !(touchBar && !menuBar)
         menuBarCheckbox.isEnabled = touchBar
         touchBarCheckbox.toolTip = settings.hasTouchBar ? nil : "This Mac has no Touch Bar"
-        menuBarCheckbox.toolTip = touchBar ? nil : "Clawd needs the menu bar while it's off the Touch Bar"
+        menuBarCheckbox.toolTip = touchBar ? nil : "Claudios needs the menu bar while it's off the Touch Bar"
         displayCaption.stringValue = Self.displayCaption(
             hasTouchBar: settings.hasTouchBar, touchBar: touchBar, menuBar: menuBar)
         let login = settings.launchAtLogin()
@@ -313,13 +313,28 @@ final class GeneralPane: SettingsPane {
 final class DesktopPetPane: SettingsPane {
     let placementPopup = NSPopUpButton()
     let placementCaption = SettingsPane.caption()
+    /// Only counts, and can only be changed, with Beside the Dock.
+    let sidePopup = NSPopUpButton()
     let sizePopup = NSPopUpButton()
 
-    static func describe(_ placement: DesktopPetPlacement) -> String {
+    static func describe(_ placement: DesktopPetPlacement, side: DesktopPetSide) -> String {
         switch placement {
         case .off: return "No Clawds on the desktop."
         case .alongDock: return "Clawds walk along the bottom of the screen, standing on top of the Dock."
-        case .besideDock: return "Clawds stay in the empty space left and right of the Dock, never over its icons."
+        case .besideDock:
+            switch side {
+            case .both: return "Clawds stay in the empty space left and right of the Dock, never over its icons."
+            case .left: return "Clawds stay in the empty space left of the Dock, never over its icons."
+            case .right: return "Clawds stay in the empty space right of the Dock, never over its icons."
+            }
+        }
+    }
+
+    static func title(_ side: DesktopPetSide) -> String {
+        switch side {
+        case .both: return "Both Sides"
+        case .left: return "Left Side"
+        case .right: return "Right Side"
         }
     }
 
@@ -338,6 +353,12 @@ final class DesktopPetPane: SettingsPane {
         }
         placementPopup.target = self
         placementPopup.action = #selector(choosePlacement)
+        for side in DesktopPetSide.allCases {
+            sidePopup.addItem(withTitle: Self.title(side))
+            sidePopup.lastItem?.representedObject = side.rawValue
+        }
+        sidePopup.target = self
+        sidePopup.action = #selector(chooseSide)
         for size in DesktopPetSize.allCases {
             sizePopup.addItem(withTitle: "\(size.title) (~\(size.approximateHeight) pt)")
             sizePopup.lastItem?.representedObject = size.rawValue
@@ -348,18 +369,23 @@ final class DesktopPetPane: SettingsPane {
         let grid = form([
             ("Placement:", placementPopup),
             (nil, placementCaption),
+            ("Side:", sidePopup),
             ("Size:", sizePopup),
             (nil, note),
         ])
         gap(grid, before: 2)
-        gap(grid, before: 3, 16)
+        gap(grid, before: 4, 16)
         return grid
     }
 
     override func refresh() {
         let placement = settings.desktopPet()
         placementPopup.selectItem(at: DesktopPetPlacement.allCases.firstIndex(of: placement) ?? 0)
-        placementCaption.stringValue = Self.describe(placement)
+        let side = settings.desktopPetSide()
+        placementCaption.stringValue = Self.describe(placement, side: side)
+        sidePopup.selectItem(at: DesktopPetSide.allCases.firstIndex(of: side) ?? 0)
+        sidePopup.isEnabled = placement == .besideDock
+        sidePopup.toolTip = sidePopup.isEnabled ? nil : "Only with Beside the Dock"
         sizePopup.selectItem(at: DesktopPetSize.allCases.firstIndex(of: settings.desktopPetSize()) ?? 0)
         sizePopup.isEnabled = placement != .off
     }
@@ -368,6 +394,13 @@ final class DesktopPetPane: SettingsPane {
         guard let raw = placementPopup.selectedItem?.representedObject as? String,
               let placement = DesktopPetPlacement(rawValue: raw) else { return }
         settings.setDesktopPet(placement)
+        refresh()
+    }
+
+    @objc private func chooseSide() {
+        guard let raw = sidePopup.selectedItem?.representedObject as? String,
+              let side = DesktopPetSide(rawValue: raw) else { return }
+        settings.setDesktopPetSide(side)
         refresh()
     }
 
@@ -434,8 +467,8 @@ final class AppearancePane: SettingsPane {
 
     static func playfulCaption(enabled: Bool) -> String {
         enabled
-            ? "Two idle Clawds that bump into each other stop for a high-five. Busy ones walk on by."
-            : "Clawds walk past each other without stopping."
+            ? "Idle Clawds high-five when they meet, and show off now and then. Busy ones turn back."
+            : "Clawds that bump into each other turn back without stopping."
     }
 
     override func refresh() {
@@ -470,7 +503,7 @@ final class HooksPane: SettingsPane {
     private(set) lazy var hookPanel = HookSetupPanel()
 
     override func build() -> NSView {
-        let intro = Self.caption("Clawd hears from Claude Code through hooks in ~/.claude/settings.json. Install them here, or use the Clawd plugin for Claude Code instead (one or the other, not both).")
+        let intro = Self.caption("Claudios hears from Claude Code through hooks in ~/.claude/settings.json. Install them here, or use the Claudios plugin for Claude Code instead (one or the other, not both).")
         intro.preferredMaxLayoutWidth = HookSetupPanel.size.width
         let manual = NSButton(title: "Set Up by Hand…", target: self, action: #selector(showManualSetup))
         manual.bezelStyle = .rounded
