@@ -1,5 +1,7 @@
 import AppKit
 
+Preferences.carryOverLegacySettings()
+
 let app = NSApplication.shared
 let delegate = AppDelegate()
 app.delegate = delegate

@@ -168,7 +168,7 @@ jobs:
 
           Already have Claudios 0.4.0 or newer? It updates itself: **Settings › General › Check Now**.
 
-          **Coming from Clawd 0.3.0 or earlier?** Quit it and delete `Clawd.app` from Applications first. Your settings and hooks carry over.
+          **Coming from Clawd 0.3.0 or earlier?** Quit it and delete `Clawd.app` from Applications first. Your settings and hooks carry over. If Clawd opened at login, turn that on again in **Settings › General**.
 
           Universal binary for Apple silicon and Intel, macOS 13 or newer. Checksums are in `SHA256SUMS.txt`.
           EOF

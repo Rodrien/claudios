@@ -111,7 +111,7 @@ The entry point for all four steps is `SessionFocuser.focus(_:)` in `Sources/Cla
 To be asked again, reset the Automation permission:
 
 ```bash
-tccutil reset AppleEvents dev.bhavya.clawd-touchbar
+tccutil reset AppleEvents io.github.rodrien.claudios
 ```
 
 ## Limitations

@@ -96,7 +96,7 @@ enum Outfit: String, CaseIterable {
     }
 
     /// Posted when the outfit setting changes, so stages re-dress their Clawds.
-    static let didChange = Notification.Name("dev.bhavya.clawd-touchbar.outfitDidChange")
+    static let didChange = Notification.Name("io.github.rodrien.claudios.outfitDidChange")
 }
 
 /// A random outfit for each Clawd, whatever the date. He keeps it, on every
