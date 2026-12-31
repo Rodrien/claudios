@@ -1,4 +1,4 @@
-APP_NAME    := Clawd
+APP_NAME    := Claudios
 BUNDLE_DIR  := $(APP_NAME).app
 SPRITES_SRC := Resources/sprites
 DIST_DIR    := dist
@@ -48,7 +48,7 @@ check-version:
 	@test -n "$(VERSION)" || { echo "usage: make dist VERSION=1.2.3 [ARCHS=\"arm64 x86_64\"]"; exit 1; }
 
 # Downloadable installers: a drag-to-Applications DMG and a zip, with stable
-# file names so releases/latest/download/Clawd.dmg always points at the newest.
+# file names so releases/latest/download/Claudios.dmg always points at the newest.
 dist: check-version sign
 	rm -rf $(DIST_DIR)
 	mkdir -p $(DIST_DIR)/dmg

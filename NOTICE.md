@@ -1,6 +1,6 @@
 # NOTICE
 
-`clawd-touchbar` is a derivative work that uses animated sprites from upstream open-source projects. This file preserves attribution and license inheritance.
+`claudios` (formerly `clawd-touchbar`) is a derivative work that uses animated sprites from upstream open-source projects. This file preserves attribution and license inheritance.
 
 ## Clawd animated sprites
 
@@ -8,7 +8,7 @@ Most of the animated GIF sprites in `Resources/sprites/` come from (ten are orig
 
 **[`rullerzhou-afk/clawd-on-desk`](https://github.com/rullerzhou-afk/clawd-on-desk)** — Copyright © rullerzhou. Licensed under **AGPL-3.0**.
 
-clawd-touchbar uses a *pool* mapping: each state has 1–4 GIFs in a per-state subdirectory under `Resources/sprites/`. On each state transition the animator round-robins through the pool, giving Clawd visual variety even when staying in one state.
+Claudios uses a *pool* mapping: each state has 1–4 GIFs in a per-state subdirectory under `Resources/sprites/`. On each state transition the animator round-robins through the pool, giving Clawd visual variety even when staying in one state.
 
 | State | Pool members (per-state subdirectory) |
 |---|---|

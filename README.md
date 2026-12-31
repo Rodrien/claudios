@@ -1,4 +1,4 @@
-# clawd-touchbar
+# Claudios
 
 A small animated mascot that lives on your Touch Bar and reacts to Claude Code. No Touch Bar? It runs from the menu bar instead.
 
@@ -12,7 +12,7 @@ A love letter to a piece of hardware Apple gave up on. If you have a 2016 to 202
 
 No notification spam, no window to manage. Just a small character above your keyboard, walking around, doing what you're doing, plus a tiny menu bar icon for the few times you need to tell it something.
 
-On a Mac without a Touch Bar, or if you'd rather keep yours for other apps (uncheck **Touch Bar** in Settings), Clawd runs **menu-bar-only**: the menu bar icon shows how many sessions are waiting on you, and its menu lists every live session so you can jump straight to one.
+On a Mac without a Touch Bar, or if you'd rather keep yours for other apps (uncheck **Touch Bar** in Settings), Claudios runs **menu-bar-only**: the menu bar icon shows how many sessions are waiting on you, and its menu lists every live session so you can jump straight to one.
 
 ### Highlights
 
@@ -35,23 +35,25 @@ Requirements:
 
 ### Download
 
-1. Download **[Clawd.dmg](../../releases/latest/download/Clawd.dmg)** from the [latest release](../../releases/latest), open it, and drag **Clawd** into **Applications**.
-2. Clawd is ad-hoc signed, not notarized by Apple, so macOS blocks the first launch. Open it once, then go to **System Settings › Privacy & Security** and click **Open Anyway**. Or clear the quarantine flag from Terminal:
+1. Download **[Claudios.dmg](../../releases/latest/download/Claudios.dmg)** from the [latest release](../../releases/latest), open it, and drag **Claudios** into **Applications**.
+2. Claudios is ad-hoc signed, not notarized by Apple, so macOS blocks the first launch. Open it once, then go to **System Settings › Privacy & Security** and click **Open Anyway**. Or clear the quarantine flag from Terminal:
    ```bash
-   xattr -dr com.apple.quarantine /Applications/Clawd.app
+   xattr -dr com.apple.quarantine /Applications/Claudios.app
    ```
 
-The download is a universal binary for Apple silicon and Intel Macs. Each release also has a `Clawd.zip` and a `SHA256SUMS.txt`.
+**Coming from Clawd 0.3.0 or earlier?** The app used to be called Clawd. Quit it and delete `Clawd.app` from Applications before opening Claudios, since only one of them can listen for hooks at a time. Your settings and hooks carry over.
+
+The download is a universal binary for Apple silicon and Intel Macs. Each release also has a `Claudios.zip` and a `SHA256SUMS.txt`.
 
 ### Build from source
 
 Requires the macOS Command Line Tools (free, ~600MB): `xcode-select --install`. Then:
 
 ```bash
-git clone https://github.com/Rodrien/clawd-touchbar.git
-cd clawd-touchbar
+git clone https://github.com/Rodrien/claudios.git
+cd claudios
 make
-open Clawd.app
+open Claudios.app
 ```
 
 `make` compiles the Swift sources, bundles a tiny `.app`, and ad-hoc signs it. No Xcode, no Apple Developer Program, no 7-day expiry. The build takes about 15 seconds.
@@ -64,17 +66,17 @@ The [Build & Release](.github/workflows/release.yml) workflow runs the tests and
 git tag v1.2.3 && git push origin v1.2.3
 ```
 
-That creates a GitHub Release with `Clawd.dmg`, `Clawd.zip` and checksums attached. A tag with a suffix, like `v1.2.3-beta.1`, is published as a pre-release. To build the same installers locally, run `make dist VERSION=1.2.3 ARCHS="arm64 x86_64"` (output goes to `dist/`).
+That creates a GitHub Release with `Claudios.dmg`, `Claudios.zip` and checksums attached. A tag with a suffix, like `v1.2.3-beta.1`, is published as a pre-release. To build the same installers locally, run `make dist VERSION=1.2.3 ARCHS="arm64 x86_64"` (output goes to `dist/`).
 
 ## Configure
 
-Clawd listens on `127.0.0.1:53777` for hook events from Claude Code. The first launch shows a setup window. Click **Install Hooks** and Clawd adds itself to the 14 events below in `~/.claude/settings.json`. The same buttons live in **Settings › Hooks** (menu bar › **Settings…**), next to **Set Up by Hand…**, which reopens the setup window.
+Claudios listens on `127.0.0.1:53777` for hook events from Claude Code. The first launch shows a setup window. Click **Install Hooks** and Claudios adds itself to the 14 events below in `~/.claude/settings.json`. The same buttons live in **Settings › Hooks** (menu bar › **Settings…**), next to **Set Up by Hand…**, which reopens the setup window.
 
-- **Your other hooks and settings are kept.** Clawd only adds, updates or removes its own entry, which it recognises by the `:53777/event` URL. That includes entries pasted by hand from an older snippet.
+- **Your other hooks and settings are kept.** Claudios only adds, updates or removes its own entry, which it recognises by the `:53777/event` URL. That includes entries pasted by hand from an older snippet.
 - **It backs up first.** Before every change, the current file is copied next to it as `settings.json.clawd-backup-<date>-<time>`.
-- **It won't touch a file it can't parse.** If `settings.json` isn't valid JSON, Clawd says so and leaves it as it is.
+- **It won't touch a file it can't parse.** If `settings.json` isn't valid JSON, Claudios says so and leaves it as it is.
 - The file is rewritten with sorted keys and two-space indentation, so expect a reformatting diff if you keep it in a dotfiles repo. A symlinked `settings.json` stays a symlink, and the file keeps its permissions.
-- The window shows whether the hooks are installed, missing on some events, or outdated. **Update Hooks** fixes the last two, and **Remove Hooks** takes Clawd's entries back out.
+- The window shows whether the hooks are installed, missing on some events, or outdated. **Update Hooks** fixes the last two, and **Remove Hooks** takes Claudios's entries back out.
 
 The full guide, including how to roll back from a backup, is in [docs/hook-installation.md](docs/hook-installation.md).
 
@@ -101,24 +103,24 @@ If you'd rather wire it by hand, the setup window also has the snippet with a **
 }
 ```
 
-Claude Code hot-reloads hooks. Save the file and send any prompt in a running session. Clawd should react.
+Claude Code hot-reloads hooks. Save the file and send any prompt in a running session. Claudios should react.
 
-If you already have hooks on some of these events (from another tool, say), add the Clawd entry as an extra matcher group alongside them. Clawd always replies with an empty body, so it never makes a permission decision or adds compaction instructions. Only `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Notification` and `Stop` are strictly required; the rest sharpen the cues below, and Clawd falls back gracefully without them.
+If you already have hooks on some of these events (from another tool, say), add the Claudios entry as an extra matcher group alongside them. Claudios always replies with an empty body, so it never makes a permission decision or adds compaction instructions. Only `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Notification` and `Stop` are strictly required; the rest sharpen the cues below, and Claudios falls back gracefully without them.
 
 ### Install as a Claude Code plugin
 
 Instead of editing `settings.json`, you can install the same 14 hooks as a Claude Code plugin. This repo is also a plugin marketplace. In a Claude Code session:
 
 ```text
-/plugin marketplace add Rodrien/clawd-touchbar
-/plugin install clawd@clawd-touchbar
+/plugin marketplace add Rodrien/claudios
+/plugin install clawd@claudios
 ```
 
-Or from your shell: `claude plugin marketplace add Rodrien/clawd-touchbar && claude plugin install clawd@clawd-touchbar`. Run `/reload-plugins` in any session that was already open. The plugin only carries the hooks, so you still need the Clawd app running.
+Or from your shell: `claude plugin marketplace add Rodrien/claudios && claude plugin install clawd@claudios`. Run `/reload-plugins` in any session that was already open. The plugin only carries the hooks, so you still need the Claudios app running.
 
-**Use the plugin or the `settings.json` hooks, not both.** Claude Code runs a plugin's hooks separately from identical hooks in your settings, so with both installed every event reaches Clawd twice. Clawd drops copies that arrive within two seconds of each other, but keeping one set is cleaner: after installing the plugin, delete the Clawd entries from `~/.claude/settings.json`.
+**Use the plugin or the `settings.json` hooks, not both.** Claude Code runs a plugin's hooks separately from identical hooks in your settings, so with both installed every event reaches Claudios twice. Claudios drops copies that arrive within two seconds of each other, but keeping one set is cleaner: after installing the plugin, delete the Claudios entries from `~/.claude/settings.json`.
 
-To update, run `claude plugin marketplace update clawd-touchbar`, then `claude plugin update clawd@clawd-touchbar`. To remove it, run `claude plugin uninstall clawd@clawd-touchbar`, then `claude plugin marketplace remove clawd-touchbar` if you want the marketplace gone too. The **Installed** and **Marketplaces** tabs in `/plugin` do the same from inside a session. More detail, including troubleshooting, in [`docs/claude-code-plugin.md`](docs/claude-code-plugin.md).
+To update, run `claude plugin marketplace update claudios`, then `claude plugin update clawd@claudios`. To remove it, run `claude plugin uninstall clawd@claudios`, then `claude plugin marketplace remove claudios` if you want the marketplace gone too. The **Installed** and **Marketplaces** tabs in `/plugin` do the same from inside a session. If you installed the plugin when this project was called `clawd-touchbar`, [move it to the new name](docs/claude-code-plugin.md#moving-from-clawd-touchbar). More detail, including troubleshooting, in [`docs/claude-code-plugin.md`](docs/claude-code-plugin.md).
 
 ## What it does
 
@@ -168,18 +170,18 @@ A Clawd appears on the first event its session sends, so sessions already runnin
 
 Tap a Clawd to bring its session's terminal to the front. Tap an empty part of the stage to jump to whichever session needs you most: one asking for input first, then one that just failed, then one that just finished. With only one session running, any tap goes to it. The full guide, with how it works and troubleshooting, is in [docs/tap-to-jump.md](docs/tap-to-jump.md).
 
-Clawd finds the session's `claude` process by its session id (Claude Code records each running process in `~/.claude/sessions/`), or by working directory if that fails. It then walks up the process's parents to the app hosting it (Terminal, iTerm2, Ghostty, VS Code, Cursor, Orca, ...) and brings that app forward. Where the app allows, it goes further:
+Claudios finds the session's `claude` process by its session id (Claude Code records each running process in `~/.claude/sessions/`), or by working directory if that fails. It then walks up the process's parents to the app hosting it (Terminal, iTerm2, Ghostty, VS Code, Cursor, Orca, ...) and brings that app forward. Where the app allows, it goes further:
 
 | App | Lands on | How |
 |---|---|---|
-| Orca | The session's worktree, tab and pane, or its chat | Orca puts a terminal handle in each terminal's environment; Clawd passes it to `orca terminal switch`. Orca chats carry their Orca session id instead, and Clawd asks Orca's runtime to show that chat. Needs Orca.app, which ships the CLI and runtime client. |
-| Terminal, iTerm2 | The session's window and tab (and split, in iTerm2) | AppleScript picks the tab whose tty is the session's. The first time, macOS asks whether Clawd may control the app. If you say no, Clawd just brings the app forward; to change your mind later, go to System Settings › Privacy & Security › Automation. |
+| Orca | The session's worktree, tab and pane, or its chat | Orca puts a terminal handle in each terminal's environment; Claudios passes it to `orca terminal switch`. Orca chats carry their Orca session id instead, and Claudios asks Orca's runtime to show that chat. Needs Orca.app, which ships the CLI and runtime client. |
+| Terminal, iTerm2 | The session's window and tab (and split, in iTerm2) | AppleScript picks the tab whose tty is the session's. The first time, macOS asks whether Claudios may control the app. If you say no, Claudios just brings the app forward; to change your mind later, go to System Settings › Privacy & Security › Automation. |
 | Anything else | The app | Brings the app forward. Which window or tab you land on is up to the app. |
 
 No Accessibility permission is needed. Limitations:
 
 - Sessions inside `tmux` or `screen` can't be traced back to a terminal app, so tapping them does nothing.
-- If Clawd can't find the session's process by id (say, an older Claude Code that doesn't record it), two sessions in the same directory can't be told apart, and you get whichever it finds first.
+- If Claudios can't find the session's process by id (say, an older Claude Code that doesn't record it), two sessions in the same directory can't be told apart, and you get whichever it finds first.
 
 ### Menu bar
 
@@ -189,7 +191,7 @@ A small Clawd outline sits in the menu bar. While sessions are waiting on you (a
 |---|---|
 | Live sessions | One row per session: project folder, what it's doing, and how many subagents it has running. The dot matches its Clawd's colour on the Touch Bar; sessions waiting on you are in bold. Click a row to jump to its terminal, same as tapping its Clawd. |
 | **Settings…** (⌘,) | Opens the Settings window. See [Settings](#settings). |
-| **Quit Clawd** (⌘Q) | Quits and gives the Touch Bar back. |
+| **Quit Claudios** (⌘Q) | Quits and gives the Touch Bar back. |
 
 ### Settings
 
@@ -197,10 +199,10 @@ A small Clawd outline sits in the menu bar. While sessions are waiting on you (a
 
 | Tab | What's there |
 |---|---|
-| **General** | **Show Clawd on:** check **Touch Bar**, **Menu bar**, or both. At least one stays on: whichever is the only one checked is locked. Unchecking Menu bar hides the menu bar icon; to get back to Settings, open Clawd again from Applications or Spotlight. Turning the Touch Bar back on brings every live session's Clawd with it. To hand the Touch Bar back for just a moment, tap Clawd's logo in the Control Strip instead. On a Mac without a Touch Bar, the menu bar is the only option. **Startup:** **Launch Clawd at login**; macOS may ask you to approve it in System Settings › General › Login Items. |
+| **General** | **Show Clawd on:** check **Touch Bar**, **Menu bar**, or both. At least one stays on: whichever is the only one checked is locked. Unchecking Menu bar hides the menu bar icon; to get back to Settings, open Claudios again from Applications or Spotlight. Turning the Touch Bar back on brings every live session's Clawd with it. To hand the Touch Bar back for just a moment, tap Clawd's logo in the Control Strip instead. On a Mac without a Touch Bar, the menu bar is the only option. **Startup:** **Launch Claudios at login**; macOS may ask you to approve it in System Settings › General › Login Items. |
 | **Desktop Pet** | **Placement:** **Off**, **Along the Dock** or **Beside the Dock**; for Beside the Dock, a **Side** (both, left or right); and a **Size** from Extra Small (Touch Bar size, ~15 pt) to Extra Large (~60 pt). See [Desktop pet](#desktop-pet). Independent of the Touch Bar setting, so you can have both. |
 | **Appearance** | **Seasonal Clawds:** a Santa hat in December, and something else to wear for four other occasions; the caption says what's on now or what's next. On by default; uncheck it to keep Clawds as they are all year. **Mix all outfits, all year** gives each Clawd a random one instead, whatever the date. Off by default. See [Seasonal Clawds](#seasonal-clawds). **Playful Clawds:** idle Clawds high-five when they meet. On by default. See [Playful Clawds](#playful-clawds). |
-| **Hooks** | Whether Clawd's hooks are installed, with **Install / Update / Remove Hooks**, and **Set Up by Hand…** for the snippet. See [Configure](#configure). |
+| **Hooks** | Whether Claudios's hooks are installed, with **Install / Update / Remove Hooks**, and **Set Up by Hand…** for the snippet. See [Configure](#configure). |
 | **Advanced** | **Demo mode** cycles every Clawd through all ten states, two seconds each. Handy for recording or checking sprites. Same as launching with `CLAWD_DEMO_CYCLE=1`. Needs Clawds on the Touch Bar or the desktop. |
 
 ### Desktop pet
@@ -212,7 +214,7 @@ Any Mac can also have its Clawds walk along the bottom of the screen, next to th
 
 They are the same Clawds as on the Touch Bar: one per session, smaller ones for subagents, same colours and states, and a single sleeping Clawd when nothing is live. Everyone walks, all the time; sleeping Clawds sleepwalk, slowly. Rest the pointer on a Clawd to see what its session has spent so far and how many tokens it used. Click a Clawd to jump to its session's terminal; clicks anywhere else go straight through to whatever is underneath. Drag a Clawd to pick it up and let go to throw it: it bounces off the floor and the screen's edges, then walks back to its spot. Clawds hide while an app is full screen.
 
-Clawd can't read the Dock's exact width without Accessibility access, so Beside the Dock estimates it from your Dock settings and errs on the wide side. More in [docs/desktop-pet.md](docs/desktop-pet.md).
+Claudios can't read the Dock's exact width without Accessibility access, so Beside the Dock estimates it from your Dock settings and errs on the wide side. More in [docs/desktop-pet.md](docs/desktop-pet.md).
 
 ### Seasonal Clawds
 
@@ -240,13 +242,13 @@ On the desktop you can also pick a Clawd up and throw it (see [Desktop pet](#des
 
 Read these before installing. They're real and they will affect you.
 
-**Touch Bar takeover.** Clawd uses the same private framework Pock and MTMR use to draw its character. While Clawd is running, other apps cannot show their own Touch Bar items in the app region. You will lose Safari tabs, the Xcode debugger strip, Mail's reply shortcuts, QuickType suggestions, and any other contextual Touch Bar items. The Control Strip on the right (brightness, volume, mute) stays visible. Tap Clawd's logo in the Control Strip to hand the app region back for a while (Clawd keeps tracking sessions, and the logo dims); tap it again to bring Clawd back. To give the Touch Bar up for good, uncheck **Touch Bar** in **Settings › General**.
+**Touch Bar takeover.** Claudios uses the same private framework Pock and MTMR use to draw its character. While Claudios is running, other apps cannot show their own Touch Bar items in the app region. You will lose Safari tabs, the Xcode debugger strip, Mail's reply shortcuts, QuickType suggestions, and any other contextual Touch Bar items. The Control Strip on the right (brightness, volume, mute) stays visible. Tap Claudios's logo in the Control Strip to hand the app region back for a while (Claudios keeps tracking sessions, and the logo dims); tap it again to bring Claudios back. To give the Touch Bar up for good, uncheck **Touch Bar** in **Settings › General**.
 
-**macOS Tahoe `ControlStrip` regression.** On some macOS versions the `ControlStrip` daemon can crash, taking Clawd's anchor with it. Clawd cannot recover from a daemon crash. Run `killall ControlStrip` in Terminal to restart it.
+**macOS Tahoe `ControlStrip` regression.** On some macOS versions the `ControlStrip` daemon can crash, taking Claudios's anchor with it. Claudios cannot recover from a daemon crash. Run `killall ControlStrip` in Terminal to restart it.
 
 **Crowded stage.** Each session and subagent adds a Clawd to a 600pt stage. Past five or six they start to overlap, and tapping picks whichever is closest to your finger.
 
-**Tested hardware.** One Touch Bar machine: a 13-inch M1 MacBook Pro (2020). Menu-bar-only mode was tested on that same machine by launching with `CLAWD_SIMULATE_NO_TOUCHBAR=1`, which makes Clawd behave as if there were no Touch Bar. The DFRFoundation private API has shipped on every Touch Bar Mac since 2016 and on every macOS since 10.12, so other Touch Bar MBPs should work, but they're untested. Open an issue if your machine breaks.
+**Tested hardware.** One Touch Bar machine: a 13-inch M1 MacBook Pro (2020). Menu-bar-only mode was tested on that same machine by launching with `CLAWD_SIMULATE_NO_TOUCHBAR=1`, which makes Claudios behave as if there were no Touch Bar. The DFRFoundation private API has shipped on every Touch Bar Mac since 2016 and on every macOS since 10.12, so other Touch Bar MBPs should work, but they're untested. Open an issue if your machine breaks.
 
 **No tests on CommandLineTools-only installs.** XCTest only ships with full Xcode. The test suite (227 cases across hook parsing and duplicate filtering, state machine, the per-session registry, the menu bar summary, display-mode switching, the Settings window, onboarding snippets and hook installation, tap-to-jump session lookup, sprite frame decoding and caching, seasonal outfits, high-fives and throwing, and the desktop pet's Dock geometry, walking and hit-testing) is gated on `canImport(XCTest)` and skips silently otherwise. Install Xcode, then `swift test`, to run them.
 
@@ -260,7 +262,7 @@ So here's a pet.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for how to build and test Clawd, name branches and open a pull request.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to build and test Claudios, name branches and open a pull request.
 
 ## Credits
 

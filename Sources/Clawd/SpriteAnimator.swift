@@ -115,12 +115,12 @@ final class SpriteAnimator {
         let options = candidates(state: state, tool: tool)
         guard let path = Self.pick(options, inUse: inUse), let url = bundledURL(forSpritePath: path) else {
             FileHandle.standardError.write(Data(
-                "clawd-touchbar: no sprites in pool for state \(state.rawValue)\n".utf8
+                "claudios: no sprites in pool for state \(state.rawValue)\n".utf8
             ))
             return
         }
         FileHandle.standardOutput.write(Data(
-            "clawd-touchbar: sprite -> \(path) (state=\(state.rawValue)\(tool.map { ", tool=\($0)" } ?? ""))\n".utf8
+            "claudios: sprite -> \(path) (state=\(state.rawValue)\(tool.map { ", tool=\($0)" } ?? ""))\n".utf8
         ))
         show(url, animated: animated, walking: walking, offset: (inUse[path] ?? 0) > 0)
         currentSpritePath = path
@@ -183,7 +183,7 @@ final class SpriteAnimator {
     /// dancing, celebrating a goal). The next `set(state:)` replaces it.
     func set(sprite path: String, animated: Bool = true) {
         guard let url = bundledURL(forSpritePath: path) else {
-            FileHandle.standardError.write(Data("clawd-touchbar: missing sprite \(path)\n".utf8))
+            FileHandle.standardError.write(Data("claudios: missing sprite \(path)\n".utf8))
             return
         }
         show(url, animated: animated)
@@ -198,7 +198,7 @@ final class SpriteAnimator {
 
         guard let sprite = frameCache.frames(at: url, outfit: overlayView == nil ? nil : outfit(), walking: walking) else {
             FileHandle.standardError.write(Data(
-                "clawd-touchbar: could not decode sprite \(url.lastPathComponent)\n".utf8
+                "claudios: could not decode sprite \(url.lastPathComponent)\n".utf8
             ))
             return
         }
@@ -266,7 +266,7 @@ final class SpriteAnimator {
             let subdir = "sprites/\(state.rawValue)"
             guard let urls = bundle.urls(forResourcesWithExtension: "gif", subdirectory: subdir) else {
                 FileHandle.standardError.write(Data(
-                    "clawd-touchbar: missing bundle subdir \(subdir)\n".utf8
+                    "claudios: missing bundle subdir \(subdir)\n".utf8
                 ))
                 continue
             }
@@ -275,7 +275,7 @@ final class SpriteAnimator {
         let total = pools.values.map(\.count).reduce(0, +)
         let overrideCount = Self.stateSpriteOverrides.count
         FileHandle.standardOutput.write(Data(
-            "clawd-touchbar: loaded \(total) sprites across \(pools.count) state pools + \(overrideCount) override states\n".utf8
+            "claudios: loaded \(total) sprites across \(pools.count) state pools + \(overrideCount) override states\n".utf8
         ))
     }
 }

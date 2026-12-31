@@ -132,8 +132,8 @@ final class SessionUsageTests: XCTestCase {
         var usage = SessionUsage(input: 294, output: 175_553, cacheWrite5m: 738_729, cacheRead: 28_404_491, cost: 12.8868)
         usage.models = ["claude-opus-5-5"]
         usage.subagents = 2
-        XCTAssertEqual(UsageFormat.lines(title: "clawd-touchbar", usage: usage, isSubagent: false), [
-            "clawd-touchbar  ·  Opus 5.5",
+        XCTAssertEqual(UsageFormat.lines(title: "claudios", usage: usage, isSubagent: false), [
+            "claudios  ·  Opus 5.5",
             "$12.89  ·  29.3M tokens  ·  2 subagents",
             "in 294  ·  out 176K  ·  cache 28.4M read, 739K written",
         ])

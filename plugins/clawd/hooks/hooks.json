@@ -1,5 +1,5 @@
 {
-  "description": "Forwards every Claude Code hook event to the Clawd app on 127.0.0.1:53777. Fails silently when Clawd isn't running.",
+  "description": "Forwards every Claude Code hook event to the Claudios app on 127.0.0.1:53777. Fails silently when Claudios isn't running.",
   "hooks": {
     "SessionStart": [
       {

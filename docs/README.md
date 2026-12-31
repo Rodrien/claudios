@@ -1,15 +1,15 @@
 ---
-aliases: [Home, Clawd docs]
+aliases: [Home, Claudios docs]
 tags: [index]
 ---
 
-# Clawd docs
+# Claudios docs
 
 The longer guides behind the [project README](../README.md): what each feature does, how it works inside, and what to check when it doesn't.
 
 This folder is an [Obsidian](https://obsidian.md) vault. In Obsidian, choose **Open folder as vault** and pick `docs/`. The notes are plain Markdown with relative links, so they read just as well on GitHub or in an editor.
 
-## Using Clawd
+## Using Claudios
 
 - [Tap to jump](tap-to-jump.md): tapping a Clawd, or its row in the menu, takes you to that session's terminal. In Orca it opens the session's own pane; in Terminal and iTerm2, its tab.
 - [Desktop pet](desktop-pet.md): Clawds walking along or beside the Dock, on any Mac, at the size you choose.
