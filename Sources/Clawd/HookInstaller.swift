@@ -29,11 +29,11 @@ enum HookInstaller {
         var errorDescription: String? {
             switch self {
             case .unreadable(let reason):
-                return "settings.json isn't valid JSON, so Clawd left it alone (\(reason)). Fix it or use the snippet below."
+                return "settings.json isn't valid JSON, so Claudios left it alone (\(reason)). Fix it or use the snippet below."
             case .notAnObject:
-                return "settings.json doesn't contain a JSON object, so Clawd left it alone."
+                return "settings.json doesn't contain a JSON object, so Claudios left it alone."
             case .hooksNotAnObject:
-                return "\"hooks\" in settings.json isn't an object, so Clawd left it alone."
+                return "\"hooks\" in settings.json isn't an object, so Claudios left it alone."
             }
         }
     }

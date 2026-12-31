@@ -2,7 +2,7 @@ name: Build & Release
 
 # Every push and PR: run the tests and build the universal installer (kept as
 # a workflow artifact). Pushing a tag like v0.2.0 also publishes a GitHub
-# Release with Clawd.dmg, Clawd.zip and SHA256SUMS.txt attached.
+# Release with Claudios.dmg, Claudios.zip and SHA256SUMS.txt attached.
 on:
   push:
     branches: [main]
@@ -47,7 +47,7 @@ jobs:
             version="${base}-dev.${GITHUB_SHA::7}"
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "Building Clawd $version"
+          echo "Building Claudios $version"
 
       - name: Package universal installer
         run: >
@@ -58,15 +58,15 @@ jobs:
 
       - name: Verify bundle
         run: |
-          lipo Clawd.app/Contents/MacOS/Clawd -verify_arch arm64 x86_64
-          codesign --verify --deep --strict --verbose=2 Clawd.app
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Clawd.app/Contents/Info.plist)" \
+          lipo Claudios.app/Contents/MacOS/Claudios -verify_arch arm64 x86_64
+          codesign --verify --deep --strict --verbose=2 Claudios.app
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Claudios.app/Contents/Info.plist)" \
             = "${{ steps.version.outputs.version }}"
-          hdiutil verify dist/Clawd.dmg
+          hdiutil verify dist/Claudios.dmg
 
       - uses: actions/upload-artifact@v7
         with:
-          name: Clawd-${{ steps.version.outputs.version }}
+          name: Claudios-${{ steps.version.outputs.version }}
           path: dist/
           if-no-files-found: error
 
@@ -80,7 +80,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          pattern: Clawd-*
+          pattern: Claudios-*
           path: dist
           merge-multiple: true
 
@@ -92,19 +92,21 @@ jobs:
           cat > notes.md <<'EOF'
           ## Install
 
-          1. Download **Clawd.dmg** below, open it, and drag **Clawd** into **Applications**.
-          2. The first time, macOS blocks it because Clawd isn't notarized by Apple. Open it once, then go to
+          1. Download **Claudios.dmg** below, open it, and drag **Claudios** into **Applications**.
+          2. The first time, macOS blocks it because Claudios isn't notarized by Apple. Open it once, then go to
              **System Settings › Privacy & Security** and click **Open Anyway**. Or run this in Terminal:
              ```bash
-             xattr -dr com.apple.quarantine /Applications/Clawd.app
+             xattr -dr com.apple.quarantine /Applications/Claudios.app
              ```
           3. Follow the setup window to add the Claude Code hooks.
+
+          **Coming from Clawd 0.3.0 or earlier?** Quit it and delete `Clawd.app` from Applications first. Your settings and hooks carry over.
 
           Universal binary for Apple silicon and Intel, macOS 13 or newer. Checksums are in `SHA256SUMS.txt`.
           EOF
           prerelease=()
           [[ "$TAG" == *-* ]] && prerelease=(--prerelease)
-          gh release create "$TAG" dist/Clawd.dmg dist/Clawd.zip dist/SHA256SUMS.txt \
+          gh release create "$TAG" dist/Claudios.dmg dist/Claudios.zip dist/SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" \
             --title "Claudios ${TAG#v}" \
             --notes-file notes.md \

@@ -1,8 +1,8 @@
 {
   "name": "clawd",
-  "displayName": "Clawd",
+  "displayName": "Claudios",
   "version": "1.0.0",
-  "description": "Hooks for Clawd, the animated mascot on your Touch Bar or menu bar. Sends each Claude Code hook event to the Clawd app on 127.0.0.1:53777 so it can react. Needs the Clawd app running; does nothing otherwise.",
+  "description": "Hooks for Claudios, the animated mascot on your Touch Bar or menu bar. Sends each Claude Code hook event to the Claudios app on 127.0.0.1:53777 so it can react. Needs the Claudios app running; does nothing otherwise.",
   "author": {
     "name": "Rodrien",
     "url": "https://github.com/Rodrien"

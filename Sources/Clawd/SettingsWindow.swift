@@ -177,15 +177,15 @@ final class GeneralPane: SettingsPane {
     /// What the caption under "Show Clawd on" says.
     static func displayCaption(hasTouchBar: Bool, touchBar: Bool, menuBar: Bool) -> String {
         if !hasTouchBar {
-            return "This Mac has no Touch Bar, so Clawd lives in the menu bar. Try a desktop pet to see Clawds walk."
+            return "This Mac has no Touch Bar, so Claudios lives in the menu bar. Try a desktop pet to see Clawds walk."
         }
         switch (touchBar, menuBar) {
         case (true, true):
             return "Clawds walk on the Touch Bar; the menu bar icon lists your sessions. Tap Clawd's logo in the Control Strip to hand the Touch Bar back for a moment."
         case (true, false):
-            return "No menu bar icon. To come back here, open Clawd again from Applications or Spotlight. Tap Clawd's logo in the Control Strip to hand the Touch Bar back for a moment."
+            return "No menu bar icon. To come back here, open Claudios again from Applications or Spotlight. Tap Clawd's logo in the Control Strip to hand the Touch Bar back for a moment."
         default:
-            return "The Touch Bar goes back to other apps. Clawd keeps tracking your sessions in the menu bar."
+            return "The Touch Bar goes back to other apps. Claudios keeps tracking your sessions in the menu bar."
         }
     }
 
@@ -193,7 +193,7 @@ final class GeneralPane: SettingsPane {
         for (button, title, action) in [
             (touchBarCheckbox, "Touch Bar", #selector(toggleTouchBar)),
             (menuBarCheckbox, "Menu bar", #selector(toggleMenuBar)),
-            (loginCheckbox, "Launch Clawd at login", #selector(toggleLogin)),
+            (loginCheckbox, "Launch Claudios at login", #selector(toggleLogin)),
         ] {
             button.setButtonType(.switch)
             button.title = title
@@ -222,7 +222,7 @@ final class GeneralPane: SettingsPane {
         touchBarCheckbox.isEnabled = settings.hasTouchBar && !(touchBar && !menuBar)
         menuBarCheckbox.isEnabled = touchBar
         touchBarCheckbox.toolTip = settings.hasTouchBar ? nil : "This Mac has no Touch Bar"
-        menuBarCheckbox.toolTip = touchBar ? nil : "Clawd needs the menu bar while it's off the Touch Bar"
+        menuBarCheckbox.toolTip = touchBar ? nil : "Claudios needs the menu bar while it's off the Touch Bar"
         displayCaption.stringValue = Self.displayCaption(
             hasTouchBar: settings.hasTouchBar, touchBar: touchBar, menuBar: menuBar)
         let login = settings.launchAtLogin()
@@ -443,7 +443,7 @@ final class HooksPane: SettingsPane {
     private(set) lazy var hookPanel = HookSetupPanel()
 
     override func build() -> NSView {
-        let intro = Self.caption("Clawd hears from Claude Code through hooks in ~/.claude/settings.json. Install them here, or use the Clawd plugin for Claude Code instead (one or the other, not both).")
+        let intro = Self.caption("Claudios hears from Claude Code through hooks in ~/.claude/settings.json. Install them here, or use the Claudios plugin for Claude Code instead (one or the other, not both).")
         intro.preferredMaxLayoutWidth = HookSetupPanel.size.width
         let manual = NSButton(title: "Set Up by Hand…", target: self, action: #selector(showManualSetup))
         manual.bezelStyle = .rounded

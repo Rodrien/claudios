@@ -43,12 +43,12 @@ final class StatusMenu: NSObject, NSMenuDelegate {
             button.imagePosition = .imageLeading
             button.title = waiting ? "\(attentionCount)" : ""
         } else {
-            button.title = waiting ? "Clawd \(attentionCount)" : "Clawd"
+            button.title = waiting ? "Claudios \(attentionCount)" : "Claudios"
         }
         button.toolTip = switch attentionCount {
-        case 0: "Clawd"
-        case 1: "Clawd: a session needs your input"
-        default: "Clawd: \(attentionCount) sessions need your input"
+        case 0: "Claudios"
+        case 1: "Claudios: a session needs your input"
+        default: "Claudios: \(attentionCount) sessions need your input"
         }
     }
 
@@ -72,7 +72,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
         menu.addItem(item("Settings…", action: #selector(showSettings), key: ","))
         menu.addItem(.separator())
-        menu.addItem(item("Quit Clawd", action: #selector(quit), key: "q"))
+        menu.addItem(item("Quit Claudios", action: #selector(quit), key: "q"))
     }
 
     // MARK: - Items

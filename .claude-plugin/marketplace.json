@@ -1,6 +1,6 @@
 {
   "name": "claudios",
-  "description": "Claude Code plugin for Clawd, an animated mascot on the Touch Bar and menu bar that reacts to your Claude Code sessions.",
+  "description": "Claude Code plugin for Claudios, an animated mascot on the Touch Bar and menu bar that reacts to your Claude Code sessions.",
   "owner": {
     "name": "Rodrien",
     "url": "https://github.com/Rodrien"
@@ -9,7 +9,7 @@
     {
       "name": "clawd",
       "source": "./plugins/clawd",
-      "description": "Sends Claude Code hook events to the Clawd app so the mascot reacts. Install the app first.",
+      "description": "Sends Claude Code hook events to the Claudios app so the mascot reacts. Install the app first.",
       "category": "productivity",
       "tags": [
         "touch-bar",

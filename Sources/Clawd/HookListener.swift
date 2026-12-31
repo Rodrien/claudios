@@ -61,7 +61,7 @@ final class HookListener {
         guard bindResult == 0 else {
             let err = String(cString: strerror(errno))
             Darwin.close(sock)
-            fail("bind to 127.0.0.1:\(port) failed: \(err). Port may be in use — kill existing claudios instance or restart Mac.")
+            fail("bind to 127.0.0.1:\(port) failed: \(err). Port may be in use — quit any other Claudios, or an older Clawd.app, and open it again.")
             return
         }
 

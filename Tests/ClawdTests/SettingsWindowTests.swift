@@ -96,7 +96,7 @@ final class SettingsWindowTests: XCTestCase {
         pane.menuBarCheckbox.performClick(nil)
         XCTAssertFalse(fake.menuBar)
         XCTAssertFalse(pane.touchBarCheckbox.isEnabled, "the only place left can't be unchecked")
-        XCTAssertTrue(pane.displayCaption.stringValue.contains("open Clawd again"))
+        XCTAssertTrue(pane.displayCaption.stringValue.contains("open Claudios again"))
 
         // Back to both, then menu bar only.
         pane.menuBarCheckbox.performClick(nil)

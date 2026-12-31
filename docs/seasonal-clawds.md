@@ -33,16 +33,16 @@ Check **Appearance › Mix all outfits, all year** and each Clawd wears an outfi
 
 - Outfits are dealt like cards: the first five Clawds all wear something different before any outfit comes up again.
 - A Clawd keeps his outfit while he works, rests and jumps, and wears the same one on the Touch Bar and the desktop.
-- Unchecking and checking the box again deals a new mix. So does restarting Clawd.
+- Unchecking and checking the box again deals a new mix. So does restarting Claudios.
 
 A mix keeps more sprites in memory than a single season's outfit, since the same animation in two outfits is two sets of frames. Only the ones on screen and a few recent ones are kept.
 
 ## Trying one out of season
 
-Launch Clawd with `CLAWD_OUTFIT` set to a name from the table. It wins over the date and the setting. `CLAWD_OUTFIT=none` keeps every outfit off. The caption in Settings still goes by the date.
+Launch Claudios with `CLAWD_OUTFIT` set to a name from the table. It wins over the date and the setting. `CLAWD_OUTFIT=none` keeps every outfit off. The caption in Settings still goes by the date.
 
 ```bash
-CLAWD_OUTFIT=witchHat Clawd.app/Contents/MacOS/Clawd
+CLAWD_OUTFIT=witchHat Claudios.app/Contents/MacOS/Claudios
 ```
 
 ## How it works

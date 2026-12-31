@@ -1,4 +1,4 @@
-# Contributing to Clawd
+# Contributing to Claudios
 
 Thanks for helping out. Fixes, features, sprites and docs are all welcome. For anything big, open a draft pull request early so we can agree on the approach before you build it all.
 
@@ -12,7 +12,7 @@ cd claudios
 make run
 ```
 
-`make` on its own builds `Clawd.app` without launching it. Quit any Clawd that's already running first, since both would listen on port 53777.
+`make` on its own builds `Claudios.app` without launching it. Quit any Claudios that's already running first, since both would listen on port 53777.
 
 Two environment variables help when trying things out:
 
@@ -86,4 +86,4 @@ Open pull requests against `main` in [Rodrien/claudios](https://github.com/Rodri
 
 ## License
 
-Clawd is licensed under [AGPL-3.0](LICENSE), and contributions are accepted under the same license.
+Claudios is licensed under [AGPL-3.0](LICENSE), and contributions are accepted under the same license.
